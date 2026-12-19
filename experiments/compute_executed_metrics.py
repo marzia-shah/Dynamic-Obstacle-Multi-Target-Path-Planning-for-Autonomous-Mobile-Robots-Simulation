@@ -23,7 +23,10 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from src.dynamic_obstacles import generate_trajectory  # noqa: E402
+from src.environment import TARGETS, build_map  # noqa: E402
 from src.metrics import path_length, total_turning_angle, turning_angles  # noqa: E402
+from src.robot_simulation import simulate  # noqa: E402
 
 RES = ROOT / "experiments" / "results"
 raw = pd.read_csv(RES / "dynamic_runs_raw.csv")
@@ -52,5 +55,17 @@ summary = ok.groupby(["n_obstacles", "method"]).agg(
     n=("seed", "size"),
     polyline_length=("waypoint_polyline_length", "mean"), cell_length=("executed_cell_length", "mean"),
     polyline_turning=("waypoint_polyline_turning_deg", "mean"), cell_turning=("executed_cell_turning_deg", "mean"))
+# 0-obstacle control (2 short simulations; deterministic, same as dynamic_control_0_obstacles.csv)
+grid = build_map()
+ctrl = []
+for method in ("improved", "plain"):
+    r = simulate(grid, method, TARGETS, generate_trajectory(grid, 0, 0))
+    ctrl.append({"results_version": "v1", "n_obstacles": 0, "method": method, "success": r.success,
+                 "steps": r.steps,
+                 "waypoint_polyline_length": r.path_length, "waypoint_polyline_turning_deg": r.turning_angle,
+                 "executed_cell_length": path_length(r.robot_cells),
+                 "executed_cell_turning_deg": total_turning_angle(r.robot_cells)})
+pd.DataFrame(ctrl).to_csv(RES / "v1_supplementary_control_0_obstacles.csv", index=False)
+print(pd.DataFrame(ctrl).round(3).to_string(index=False))
 print("Successful runs only (means):")
 print(summary.round(2).to_string())

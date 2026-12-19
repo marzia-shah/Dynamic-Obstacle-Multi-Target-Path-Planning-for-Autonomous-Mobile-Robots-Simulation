@@ -388,6 +388,47 @@ def fig_outcomes(th, summ):
     save(fig, th, "10_run_outcomes.png")
 
 
+# ------------------------------------------------------------------ two path definitions
+def fig_path_definitions(th):
+    """Waypoint polyline (primary) vs executed cell trajectory (supplementary), v1 results."""
+    sup = pd.read_csv(RES / "v1_supplementary_executed_metrics.csv")
+    ctl = pd.read_csv(RES / "v1_supplementary_control_0_obstacles.csv")
+    ok = sup[sup.success]
+    counts = [0, 3, 6, 10]
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5.4))
+    specs = [("waypoint_polyline_length", "executed_cell_length", "Path length (grid units)"),
+             ("waypoint_polyline_turning_deg", "executed_cell_turning_deg", "Total turning angle (deg)")]
+    w = 0.26
+    for ax, (wp, cell, title) in zip(axes, specs):
+        series = [("Improved: waypoint line (primary)", "improved", wp, dict(color=th["improved"])),
+                  ("Improved: actual cells (supplementary)", "improved", cell,
+                   dict(color=th["panel"], edgecolor=th["improved"], hatch="////", linewidth=1.5)),
+                  ("Plain A*: line = cells", "plain", wp, dict(color=th["plain"]))]
+        for k, (lab, meth, col, kw) in enumerate(series):
+            vals = []
+            for n in counts:
+                src = ctl if n == 0 else ok[ok.n_obstacles == n]
+                vals.append(src[src.method == meth][col].mean())
+            x = np.arange(len(counts)) + (k - 1) * (w + 0.02)
+            ax.bar(x, vals, w, label=lab, zorder=3, **kw)
+            for xi, v in zip(x, vals):
+                ax.text(xi, v, f"{v:.0f}" if v > 200 else f"{v:.1f}", ha="center", va="bottom",
+                        fontsize=8.5, color=th["text"])
+        ax.set_xticks(range(len(counts)), ["static (0)", "3 obstacles", "6 obstacles", "10 obstacles"])
+        ax.set_title(title, loc="left")
+        ax.yaxis.grid(True, color=th["grid"])
+        ax.set_axisbelow(True)
+        ax.tick_params(axis="x", length=0)
+    axes[0].legend(loc="upper left", fontsize=9)
+    fig.suptitle("Two ways to measure the same runs: the smoothed waypoint line vs the cells the grid robot steps through",
+                 x=0.02, ha="left", fontsize=13.5, fontweight="bold")
+    fig.text(0.02, -0.02, "Means over successful runs (0 obstacles = deterministic control run). "
+             "Plain A*'s waypoints are its cells, so both definitions coincide for it.",
+             fontsize=9, color=th["muted"])
+    fig.tight_layout()
+    save(fig, th, "11_path_definitions.png")
+
+
 # ------------------------------------------------------------------ animation
 def make_gif(ex, n_obs, seed, th, fname):
     style(th)
@@ -451,6 +492,12 @@ def pick_examples(raw):
 
 
 def main():
+    if "--only-path-definitions" in sys.argv:
+        for th in THEMES.values():
+            style(th)
+            fig_path_definitions(th)
+        print("figure 11 written")
+        return
     raw = pd.read_csv(RES / "dynamic_runs_raw.csv")
     summ = pd.read_csv(RES / "dynamic_summary.csv")
     st = pd.read_csv(RES / "static_benchmark_runs.csv")
@@ -465,14 +512,16 @@ def main():
         fig_table6(th, sts)
         fig_dynamic_snapshots(th, ex, 10, snap_seed)
         fig_dynamic_paired(th, ex, 10, gif_seed)
-        fig_metric(th, raw, sts, "path_length", "Executed path length (grid units)",
+        fig_metric(th, raw, sts, "path_length", "Path length, waypoint line (grid units)",
                    "Path length vs. number of moving obstacles", "06_path_length.png", "path_length")
-        fig_metric(th, raw, sts, "turning_angle", "Total turning angle (deg)",
+        fig_metric(th, raw, sts, "turning_angle", "Total turning angle, waypoint line (deg)",
                    "Total turning angle vs. number of moving obstacles", "07_turning_angle.png",
                    "turning_angle_deg")
         fig_completion(th, summ)
         fig_replanning(th, raw, summ)
         fig_outcomes(th, summ)
+        if (RES / "v1_supplementary_executed_metrics.csv").exists():
+            fig_path_definitions(th)
         print("figures written:", th["out"])
     make_gif(ex, 10, gif_seed, THEMES["dark"], fname="dynamic_simulation_improved_wins.gif")
     make_gif(ex, 10, gif_seed_b, THEMES["dark"], fname="dynamic_simulation_plain_wins.gif")

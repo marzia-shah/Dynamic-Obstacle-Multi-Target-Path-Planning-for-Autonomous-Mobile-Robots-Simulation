@@ -1,0 +1,19 @@
+\begin{table}[t]
+\caption{Two path definitions in the dynamic runs (means over successful runs). WP = executed waypoint polyline (primary metric); Cells = executed cell trajectory (supplementary). For plain A* both are identical.}
+\label{tab:cells}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{rrrrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{Path length} & \multicolumn{3}{c}{Turning (deg)} & \multicolumn{2}{c}{Paired $\Delta$ (cells)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-9}
+Obst. & Impr.\,WP & Impr.\,Cells & Plain & Impr.\,WP & Impr.\,Cells & Plain & len & turn \\
+\midrule
+0 & 78.99 & 86.04 & 83.11 & 655 & 2655 & 1665 & -- & -- \\
+3 & 79.11 & 86.35 & 83.45 & 673 & 2704 & 1710 & +2.94 & +999 \\
+6 & 79.23 & 86.39 & 83.24 & 672 & 2708 & 1669 & +3.06 & +1025 \\
+10 & 79.32 & 86.20 & 83.51 & 699 & 2661 & 1695 & +2.93 & +996 \\
+\bottomrule
+\end{tabular}
+\\[2pt]\raggedright\scriptsize Paired $\Delta$ = improved $-$ plain on seeds where both succeeded; positive = improved longer / turns more.
+\end{table}

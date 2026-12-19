@@ -30,8 +30,9 @@ scenario my implementation gives a path length of \StatImpLen{} against the publ
 The absolute turning angle differs from the paper by about a factor of two; I show that the paper's turning-angle
 numbers cannot be explained by one consistent definition. In the dynamic extension, \NPairs{} paired scenarios
 (\NRuns{} runs) replay identical obstacle trajectories for the improved A*\,+\,Greedy method and for plain A* with
-nearest-first ordering. In every scenario both methods completed, the improved method was shorter (by about
-4~units) and turned about 1000\textdegree{} less. Task completion, however, fell from \RateImpThree\,\% to
+nearest-first ordering. Measured on the smoothed waypoint line, the improved method was shorter (by about
+4~units) and turned about 1000\textdegree{} less in every scenario both methods completed; measured on the grid
+cells the robot actually steps through, the order reverses (about 3~units longer and 1000\textdegree{} more turning). Task completion, however, fell from \RateImpThree\,\% to
 \RateImpTen\,\% for the improved method and from \RatePlaThree\,\% to \RatePlaTen\,\% for plain A* as obstacles
 increased from 3 to 10, almost entirely through collisions; the difference between methods at 10 obstacles is not
 statistically significant (exact McNemar $p=\McNTen$). The smoother route needs about five more one-cell time steps,
@@ -142,7 +143,11 @@ smoothing). If no route exists it waits in place. The robot then moves one cell 
 $O_{t+1}$. Smoothed segments are executed cell by cell along a Bresenham line that is checked to be free and
 corner-free. Length and turning angle are measured on the executed waypoint polyline: the start, every waypoint
 reached and every cell where the robot replanned. With no obstacles this reproduces the static route exactly
-(verified by a test).
+(verified by a test). Because the robot occupies one cell per step, I also report, as a separately labelled
+\emph{supplementary} metric, the length and turning angle of the \emph{executed cell trajectory} (cell centres in
+time order, waits removed). For plain A* the two definitions coincide; for the improved method the cell trajectory is
+a staircase along each smoothed line. The supplementary values were computed from the saved robot trajectories, without
+re-running any experiment.
 
 \textbf{Collisions and termination.} A collision is a same-cell overlap after the move, or a swap (robot
 $A\!\to\!B$ while an obstacle moves $B\!\to\!A$). A collision ends the run as a failure, and so does reaching 500
@@ -151,9 +156,11 @@ steps. A run succeeds only if all four targets are visited in order and the goal
 
 \textbf{Statistics.} Completion rates use all 30 runs with 95\,\% Wilson intervals; paired completion is compared
 with the exact McNemar test. Length, turning angle and steps are averaged over successful runs ($n$ reported) and
-compared on seeds where both methods succeeded with the Wilcoxon signed-rank test.
+compared on seeds where both methods succeeded with the Wilcoxon signed-rank test. Pairing is verified
+independently: every saved trajectory regenerates from its seed with an identical SHA-256 digest that matches the stored
+obstacle frames.
 
-\textbf{Software.} Python \PyVer{}, NumPy, SciPy, Matplotlib; 30 pytest tests cover path validity, target visiting,
+\textbf{Software.} Python \PyVer{}, NumPy, SciPy, Matplotlib; 50 pytest tests cover path validity (including optimality against an independent Dijkstra reference), start/goal validation, target visiting,
 ordering, obstacle movement rules, same-cell and swap collisions, replanning, reproducibility, completion detection,
 the step limit and the metrics. Experiments ran on an \CPU{}; all \NRuns{} dynamic runs took \ExecTotal\,s in total.
 
@@ -216,7 +223,7 @@ recent trails, and replanning events ($\times$).}
 \centering
 \includegraphics[width=\columnwidth]{06_path_length.png}\\[2pt]
 \includegraphics[width=\columnwidth]{07_turning_angle.png}
-\caption{Path length (top) and total turning angle (bottom) of successful runs; dotted lines: static routes.}
+\caption{Path length (top) and total turning angle (bottom) of successful runs, measured on the waypoint line (primary metric; see Table~\ref{tab:cells} for the cell trajectory); dotted lines: static routes.}
 \label{fig:metrics}
 \end{figure}
 
@@ -232,6 +239,15 @@ from \StatImpLen{} (static) to \LenImpTen{} at 10 obstacles for the improved met
 and \BothTen{} pairs), the improved method was shorter and turned less; the mean paired differences were about
 $\LenDiffThree$, $\LenDiffSix$ and $\LenDiffTen$ length units and $\TurnDiffThree$, $\TurnDiffSix$ and
 $\TurnDiffTen$\textdegree{} (Wilcoxon $p\le\LenPTen$; Table~\ref{tab:paired}).
+
+\input{generated/table_cells.tex}
+
+\textbf{Two path definitions.} Table~\ref{tab:cells} shows that the advantage depends on the definition. On the cells
+the grid robot actually occupies, the improved method's route is \CtlImpCellLen{} long even without obstacles (plain:
+\CtlPlaCellLen), and in the paired runs it was longer by \CellLenDiffThree, \CellLenDiffSix{} and \CellLenDiffTen{}
+units (never shorter; equal in one pair) and turned about 1000\textdegree{} more (Wilcoxon $p\le\CellLenPTen$). The
+smoothed lines are at arbitrary angles, and a line that is not at 0\textdegree{} or 45\textdegree{} becomes a staircase of
+straight and diagonal cell moves.
 
 \textbf{Task completion.} Completion fell as obstacles increased (Fig.~\ref{fig:completion}): from \RateImpThree\,\%
 (3) to \RateImpTen\,\% (10) for the improved method, and from \RatePlaThree\,\% to \RatePlaTen\,\% for plain A*. Every
@@ -250,9 +266,11 @@ right. Turning angle, node count and planning time differ because the paper leav
 rule and the implementation unspecified, and the published turning angles are not internally consistent. The
 comparison column of Table~6 belongs to a different method (Ref.~38) than my baseline.
 
-\textbf{What moving obstacles do.} The geometric advantage of the improved method survives moving obstacles
-almost unchanged (about 4 units shorter and 1000\textdegree{} less turning). It does not translate into higher
-completion. Two observations explain this. First, both robots are purely reactive: they see only the current
+\textbf{What moving obstacles do.} Measured on the smoothed waypoint line, the improved method's advantage
+survives moving obstacles almost unchanged (about 4 units shorter and 1000\textdegree{} less turning). Measured on the
+cells a one-cell-per-step robot actually traverses, the advantage disappears and reverses. Which reading applies depends
+on the robot: a vehicle that tracks the smoothed line continuously benefits from smoothing, whereas a robot restricted
+to grid moves does not. In neither reading does smoothing translate into higher completion. Two observations explain this. First, both robots are purely reactive: they see only the current
 obstacle cells, so an obstacle that steps into the robot's next cell causes a collision that replanning cannot
 prevent; this is why all failures are collisions and why a swap can only occur when sensing fails (shown by a test with
 an injected failure). Second, in a one-cell-per-step world the time to finish is set by the Chebyshev distance, not
@@ -269,9 +287,9 @@ time-aware planners such as SIPP~\cite{phillips2011sipp} or velocity-obstacle av
 remaining targets after a blockage, and test more seeds and maps.
 
 \textbf{Conclusion.} I reproduced the benchmark's multi-target path length closely and documented why its turning
-angles cannot be matched. Under 3--10 randomly moving obstacles, improved A*\,+\,Greedy keeps its shorter, smoother
-routes, but completion drops for both methods because of collisions, and the extra smoothness does not make the robot
-safer. Code, data, figures and tests: \repo.
+angles cannot be matched. Under 3--10 randomly moving obstacles, improved A*\,+\,Greedy keeps shorter, smoother
+\emph{waypoint} routes, but on the grid cells the robot actually traverses it is longer and turns more; completion drops
+for both methods because of collisions, and the extra smoothness does not make the robot safer. Code, data, figures and tests: \repo.
 
 \section*{AI Assistance Disclosure}
 Claude (Anthropic) assisted with coding, debugging, testing, figure generation and editing. The research design,

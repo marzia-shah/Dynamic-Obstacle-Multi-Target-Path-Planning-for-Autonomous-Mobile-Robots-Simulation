@@ -26,4 +26,4 @@ Plain A*: (b) = (c). Improved A*: (c) is a staircase along (b).
 | Length, 0 / 3 / 6 / 10 obstacles | 78.99 / 79.11 / 79.23 / 79.32 | 86.04 / 86.35 / 86.39 / 86.20 | 83.11 / 83.45 / 83.24 / 83.51 |
 | Turning (deg) | 655 / 673 / 672 / 699 | 2655 / 2704 / 2708 / 2661 | 1665 / 1710 / 1669 / 1695 |
 
-Under (c), improved A* is longer and turns more than plain A* in **every** paired run (0 of 24, 23, 15 pairs favour it).
+Under (c), improved A* is never shorter than plain A*: longer in 61 of 62 paired runs where both succeeded, equal in 1 (10 obstacles, seed 7), and it turns more in all 62.
