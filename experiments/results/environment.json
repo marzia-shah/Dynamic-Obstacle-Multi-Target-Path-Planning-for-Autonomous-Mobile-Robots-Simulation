@@ -1,0 +1,12 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39",
+  "processor": "x86_64",
+  "cpu_count": 4,
+  "numpy": "2.5.3",
+  "pandas": "3.0.5",
+  "scipy": "1.18.1",
+  "matplotlib": "3.11.2",
+  "date_utc": "2026-12-19 14:21:59",
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz"
+}
