@@ -1,5 +1,7 @@
 # Python Capstone Proposal — Track A (Research)
 
+**Syeda Marzia Shah** · CMS ID 581783
+
 ## Project title
 **Dynamic-Obstacle Multi-Target Path Planning for Autonomous Mobile Robots**
 
@@ -18,7 +20,11 @@ I will recreate the multi-target warehouse scenario in **Figure 5** and compare 
 The main metrics are average path length and total turning angle. Planning time will be a secondary metric. Table 6 reports **79.015** average path length, **1311.276°** total turning angle, and **1.686** average planning time for the proposed method. The paper's Reference 38 comparison values will be cited as reported; my own baseline will be plain A* with nearest-first target ordering. If I report node count, I will define it as the total number of expanded nodes summed across all path segments.
 
 ## 3. Research question
-**Compared with the static result reproduced for Table 6, how do 3, 6, and 10 randomly moving obstacles change average path length, total turning angle, and task-completion rate when the robot replans its route to the remaining targets?**
+**How do 3, 6, and 10 randomly moving obstacles affect path length, turning angle, and task-completion rate of the improved A\*–Greedy method compared with plain A\* using nearest-first target ordering?**
+
+> *Note (19 Dec 2026):* this wording is taken from the submitted proposal PDF. An earlier draft in this file
+> (commit `732d26b`) phrased the question as a comparison with the static Table 6 result; the experiment answers
+> both, because the static result is reported alongside the dynamic one.
 
 ## 4. Data and compute
 I will recreate the Figure 5 grid, obstacle layout, start, goal, and target coordinates from the paper using Python, NumPy, and Matplotlib. Each dynamic obstacle will move one cell per step using a random walk through free cells. The robot also moves one cell per step. A collision occurs if the robot and an obstacle occupy the same cell or swap cells during a step. Replanning is triggered when an obstacle blocks the robot's next planned cell. If no safe route is found within 500 steps, that run will count as a failure. Task completion means reaching all four targets and the final goal without collision. I will use 30 fixed random seeds for each obstacle count and compare the improved method with plain A* using nearest-first target ordering under the same obstacle movements. The experiments are intended to run on Google Colab; no physical robot is required.
