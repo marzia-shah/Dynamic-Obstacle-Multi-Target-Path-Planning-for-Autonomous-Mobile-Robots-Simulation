@@ -59,8 +59,11 @@ Start (1,1) → T1 (13,13) → T2 (21,24) → T3 (30,27) → T4 (37,40) → goal
   so both algorithms face exactly the same obstacle motion. 3 obstacle counts × 30 seeds = **90 paired scenarios, 180 runs**.
 
 ### Metrics
-* **Path length / turning angle:** of the executed waypoint polyline (start, waypoints reached, replanning cells);
-  averaged over **successful runs only** (n shown).
+* **Path length / turning angle (primary):** of the executed waypoint polyline (start, waypoints reached, replanning
+  cells); averaged over **successful runs only** (n shown).
+* **Executed cell trajectory (supplementary):** length / turning of the cells the robot occupied, one per step
+  (`experiments/results/v1_supplementary_executed_metrics.csv`, computed from the saved trajectories by
+  `experiments/compute_executed_metrics.py`).
 * **Task-completion rate:** successes / **all** 30 runs (failures included), 95 % Wilson interval.
 * **Replanning time:** wall-clock time per replanning call. Also recorded: collisions, replans, waits, steps, execution time.
 
@@ -75,9 +78,13 @@ Start (1,1) → T1 (13,13) → T2 (21,24) → T3 (30,27) → T4 (37,40) → goal
 | 10 | Plain | 21/30 (70.0 %) | 9 | 0 | 83.51 ± 0.73 | 1695 ± 111 | 0.63 | 0.16 |
 
 **Answer to the research question**
-* **Path length and turning angle:** in *every* seed where both robots finished, improved A\* + Greedy was shorter
-  (≈ 4 units) and turned less (≈ 1000°); paired Wilcoxon p < 0.001 at each obstacle count. Moving obstacles add < 0.5
-  units on average for either method.
+* **Path length and turning angle depend on how you measure them** (both reported, clearly labelled):
+  * *Waypoint line (primary, the paper's definition):* in every seed where both robots finished, improved A\* + Greedy
+    was shorter (≈ 4 units) and turned less (≈ 1000°); paired Wilcoxon p < 0.001 at each obstacle count.
+  * *Cells the grid robot actually steps through (supplementary):* the smoothed lines become cell staircases, so the
+    improved robot is **≈ 3 units longer and turns ≈ 1000° more** (never shorter: longer in 61 of 62 pairs, equal in 1).
+    Even with no obstacles: 86.04 vs 83.11. Plain A\*'s two definitions are identical.
+  * Moving obstacles add < 0.5 units on average for either method under either definition.
 * **Task completion:** falls for both methods as obstacles increase, entirely through collisions. At 10 obstacles the
   improved method completed 16/30 vs 21/30, but the paired exact McNemar test is **not significant (p = 0.125)**.
 * **Why the smoother route is not safer:** in a one-cell-per-step world travel time depends on Chebyshev, not Euclidean,
@@ -89,6 +96,7 @@ Start (1,1) → T1 (13,13) → T2 (21,24) → T3 (30,27) → T4 (37,40) → goal
 |---|---|
 | <img src="figures/08_completion_rate.png"> | <img src="figures/06_path_length.png"> |
 | <img src="figures/07_turning_angle.png"> | <img src="figures/09_replanning.png"> |
+| <img src="figures/11_path_definitions.png"> | |
 
 More figures: `figures/` (light, for the paper) and `figures/slides/` (dark, for the presentation, plus 3 GIFs:
 improved wins, plain wins, both succeed).

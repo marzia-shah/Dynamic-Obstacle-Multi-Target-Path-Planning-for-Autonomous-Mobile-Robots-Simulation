@@ -70,3 +70,7 @@ Wilcoxon signed-rank (paired length/turning).
   it takes ~5 more one-cell steps (time depends on Chebyshev, not Euclidean, distance), so it is exposed longer.
 * **How do you know the comparison is fair?** Obstacle motion is fixed by the seed before either robot moves, and the
   run table checks that both rows of each pair used the same trajectory.
+* **Is improved A\* really shorter in the dynamic runs?** On the smoothed waypoint line (the paper's definition), yes:
+  ≈ 4 units shorter. On the cells my grid robot actually steps through, no: each smoothed line at an arbitrary angle
+  becomes a staircase of straight and diagonal cell moves, so it is ≈ 3 units longer and turns ≈ 1000° more. A robot
+  that can follow the line continuously gets the benefit; a robot restricted to grid moves does not. I report both.
