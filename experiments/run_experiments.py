@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.analysis import paired_tests, summarise  # noqa: E402
-from src.dynamic_obstacles import generate_trajectory  # noqa: E402
+from src.dynamic_obstacles import generate_trajectory, trajectory_digest  # noqa: E402
 from src.environment import GOAL, START, TARGETS, build_map  # noqa: E402
 from src.greedy import IMPROVED, PLAIN, greedy_order, nearest_first_order, plan_route  # noqa: E402
 from src.metrics import interior_angle_sum, path_length, total_turning_angle, turning_angles  # noqa: E402
@@ -107,19 +107,25 @@ def static_summary(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def run_dynamic(grid, seeds, counts):
-    """Paired dynamic experiment. Both methods replay the same obstacle trajectory."""
+    """Paired dynamic experiment. Both methods replay the same obstacle trajectory.
+
+    Pairing is verified, not assumed: each method gets its OWN independently generated
+    trajectory object for the seed, and afterwards every run's record of the obstacle frames
+    it actually read is compared with a third, independently regenerated reference
+    (see ``verify_pairing``).
+    """
     rows, examples = [], {}
     for n_obs in counts:
         for seed in seeds:
-            traj = generate_trajectory(grid, n_obs, seed, horizon=MAX_STEPS)
             for method in (IMPROVED, PLAIN):
+                traj = generate_trajectory(grid, n_obs, seed, horizon=MAX_STEPS)   # independent copy
                 t0 = time.perf_counter()
                 order = (greedy_order(grid, START, TARGETS, GOAL, np.random.default_rng(seed))
                          if method == IMPROVED else nearest_first_order(START, TARGETS))
                 order_time = time.perf_counter() - t0
                 res = simulate(grid, method, order, traj, order_time=order_time)
                 row = res.as_row()
-                row["trajectory_fingerprint"] = hash(tuple(map(tuple, traj.positions))) & 0xFFFFFFFF
+                row["trajectory_sha256"] = trajectory_digest(traj.positions)
                 rows.append(row)
                 examples[f"{n_obs}_{seed}_{method}"] = {
                     "trace": res.trace, "robot_cells": res.robot_cells,
@@ -130,6 +136,26 @@ def run_dynamic(grid, seeds, counts):
                   + "  ".join(f"{r['method']}: {'OK ' if r['success'] else r['failure_reason']:<10s}"
                               for r in rows[-2:]), flush=True)
     return pd.DataFrame(rows), examples
+
+
+def verify_pairing(grid, raw: pd.DataFrame) -> None:
+    """Independent check that both methods of every pair received identical obstacles.
+
+    For every (obstacle count, seed): regenerate a reference trajectory from the seed, then
+    require (1) both methods' full-trajectory digests equal the reference digest, and
+    (2) each run's digest of the frames it actually read equals the digest of the same-length
+    prefix of the reference. Uses SHA-256, so the check is stable across machines and runs.
+    """
+    for (n_obs, seed), g in raw.groupby(["n_obstacles", "seed"]):
+        assert sorted(g.method) == sorted([IMPROVED, PLAIN]), f"pair {(n_obs, seed)} incomplete"
+        ref = generate_trajectory(grid, int(n_obs), int(seed), horizon=MAX_STEPS).positions
+        ref_digest = trajectory_digest(ref)
+        for _, r in g.iterrows():
+            assert r.trajectory_sha256 == ref_digest, f"{r.method} {(n_obs, seed)}: trajectory differs"
+            k = int(r.observed_frames)
+            assert 1 <= k <= len(ref)
+            assert r.observed_obstacle_sha256 == trajectory_digest(ref[:k]), \
+                f"{r.method} {(n_obs, seed)}: observed obstacle frames differ from the seed's trajectory"
 
 
 def main() -> None:
@@ -162,8 +188,9 @@ def main() -> None:
     # ---- validation of the run table
     expected = len(OBSTACLE_COUNTS) * len(seeds) * 2
     assert len(raw) == expected, (len(raw), expected)
-    fp = raw.groupby(["n_obstacles", "seed"]).trajectory_fingerprint.nunique()
-    assert (fp == 1).all(), "methods did not see identical obstacle trajectories"
+    verify_pairing(grid, raw)
+    assert not raw.duplicated(["n_obstacles", "seed", "method"]).any(), "duplicated runs"
+    assert (raw.groupby("n_obstacles").seed.nunique() == len(seeds)).all(), "missing seeds"
     assert (raw[raw.success].targets_reached == len(TARGETS) + 1).all()
     assert (raw[raw.success].failure_reason == "").all()
     assert (raw.steps <= MAX_STEPS).all()

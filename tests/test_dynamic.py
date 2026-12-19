@@ -189,3 +189,77 @@ def test_bresenham_connected():
         cells = bresenham(a, b)
         assert cells[0] == a and cells[-1] == b
         assert all(max(abs(n[0] - c[0]), abs(n[1] - c[1])) == 1 for c, n in zip(cells, cells[1:]))
+
+
+# ------------------------------------------------------------------ fair pairing verification
+def _load_runner():
+    import importlib.util
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "experiments" / "run_experiments.py"
+    spec = importlib.util.spec_from_file_location("run_experiments", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_trajectory_digest_stable_and_sensitive(grid):
+    from src.dynamic_obstacles import trajectory_digest
+    a = generate_trajectory(grid, 6, seed=11, horizon=100).positions
+    b = generate_trajectory(grid, 6, seed=11, horizon=100).positions
+    assert trajectory_digest(a) == trajectory_digest(b)              # independent copies agree
+    c = [list(f) for f in a]
+    c[50][3] = (c[50][3][0] + 1, c[50][3][1])                       # move ONE obstacle ONE cell
+    assert trajectory_digest(c) != trajectory_digest(a)
+    assert trajectory_digest(a[:20]) != trajectory_digest(a[:21])   # length matters
+    assert len(trajectory_digest(a)) == 64
+
+
+def test_simulator_records_frames_it_read(grid):
+    from src.dynamic_obstacles import trajectory_digest
+    traj = generate_trajectory(grid, 10, seed=4)
+    res = simulate(grid, PLAIN, TARGETS, traj)
+    # reads O_0 .. O_steps (the last move reads O_{t+1})
+    assert res.observed_frames == res.steps + 1
+    assert res.observed_obstacle_sha256 == trajectory_digest(traj.positions[:res.steps + 1])
+
+
+def test_verify_pairing_passes_for_real_pairs(grid):
+    runner = _load_runner()
+    raw, _ = runner.run_dynamic(grid, seeds=[0, 1], counts=[10])
+    assert len(raw) == 4
+    runner.verify_pairing(grid, raw)                                 # must not raise
+
+
+def test_verify_pairing_detects_a_different_trajectory(grid):
+    """If one method were given different obstacle motion, the check must fail."""
+    import pandas as pd
+    from src.dynamic_obstacles import trajectory_digest
+    runner = _load_runner()
+    good = generate_trajectory(grid, 10, seed=0)
+    tampered_pos = [list(f) for f in good.positions]
+    for t in range(len(tampered_pos)):                               # obstacle 0 frozen in place
+        tampered_pos[t][0] = good.positions[0][0]
+    bad = ObstacleTrajectory(positions=tampered_pos, seed=0, n_obstacles=10)
+    rows = []
+    for method, traj in ((IMPROVED, good), (PLAIN, bad)):
+        r = simulate(grid, method, TARGETS, traj).as_row()
+        r["trajectory_sha256"] = trajectory_digest(traj.positions)
+        rows.append(r)
+    with pytest.raises(AssertionError):
+        runner.verify_pairing(grid, pd.DataFrame(rows))
+
+
+# ------------------------------------------------------------------ planned vs executed metrics
+def test_plain_executed_cells_equal_waypoint_polyline(grid):
+    """Plain A*: waypoints are the cells, so both path definitions coincide."""
+    for seed in range(5):
+        res = simulate(grid, PLAIN, TARGETS, generate_trajectory(grid, 10, seed))
+        assert path_length(res.robot_cells) == pytest.approx(res.path_length)
+
+
+def test_improved_executed_cells_differ_from_polyline(grid):
+    """Improved A*: the robot steps cell by cell along each smoothed line, so the cell
+    trajectory is never shorter than the waypoint polyline (and is longer here)."""
+    res = simulate(grid, IMPROVED, TARGETS, static_traj([]))
+    poly, cells = res.path_length, path_length(res.robot_cells)
+    assert cells >= poly - 1e-9 and cells > poly

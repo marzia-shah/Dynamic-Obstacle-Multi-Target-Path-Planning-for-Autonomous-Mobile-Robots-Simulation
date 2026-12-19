@@ -34,7 +34,7 @@ from typing import List, Optional, Sequence, Tuple
 import numpy as np
 
 from .astar import NoPathError, astar
-from .dynamic_obstacles import ObstacleTrajectory
+from .dynamic_obstacles import ObstacleTrajectory, trajectory_digest
 from .environment import GOAL, START, Cell, can_move, cells_on_line, with_dynamic_obstacles
 from .greedy import IMPROVED, PLAIN, plan_segment
 from .metrics import path_length, total_turning_angle, turning_angles
@@ -119,6 +119,9 @@ class RunResult:
     trace: List[Cell] = field(default_factory=list)          # executed waypoint polyline
     robot_cells: List[Cell] = field(default_factory=list)    # robot cell at t = 0..steps
     replan_cells: List[Cell] = field(default_factory=list)
+    # Pairing evidence: the obstacle frames this run actually read (t = 0 .. observed_frames-1)
+    observed_frames: int = 0
+    observed_obstacle_sha256: str = ""
 
     @property
     def replan_time_mean(self) -> float:
@@ -133,6 +136,8 @@ class RunResult:
             "min_obstacle_distance")}
         d["replan_time_mean"] = self.replan_time_mean
         d["visit_order"] = ";".join(f"{x}-{y}" for x, y in self.visit_order)
+        d["observed_frames"] = self.observed_frames
+        d["observed_obstacle_sha256"] = self.observed_obstacle_sha256
         return d
 
 
@@ -151,13 +156,22 @@ def simulate(grid: np.ndarray, method: str, order: Sequence[Cell], traj: Obstacl
     route: List[Cell] = []                  # remaining cells to step through
     pending: List[Cell] = []                # remaining waypoints of the current plan
     need_segment_plan = True
+    seen: List[List[Cell]] = []             # every obstacle frame read, in time order
+
+    def frame(t: int) -> List[Cell]:
+        """Read obstacle positions at time t and record them as observed."""
+        f = traj.at(t)
+        while len(seen) <= t:
+            seen.append([tuple(c) for c in traj.at(len(seen))])
+        return f
+
     res.trace.append(pos)
     res.robot_cells.append(pos)
 
     def plan(t: int, is_replan: bool) -> None:
         nonlocal route, pending
         t0 = time.perf_counter()
-        obstacles_now = traj.at(t)
+        obstacles_now = frame(t)
         g = with_dynamic_obstacles(grid, obstacles_now)
         target = sequence[k]
         route, pending = [], []
@@ -198,7 +212,7 @@ def simulate(grid: np.ndarray, method: str, order: Sequence[Cell], traj: Obstacl
         if t >= max_steps:
             res.failure_reason = "step_limit"
             break
-        obstacles_now = traj.at(t)
+        obstacles_now = frame(t)
         occupied = set(obstacles_now)
         # 2. plan / replan
         if need_segment_plan:
@@ -211,7 +225,7 @@ def simulate(grid: np.ndarray, method: str, order: Sequence[Cell], traj: Obstacl
             plan(t, is_replan=True)                       # next planned cell blocked
         nxt = route.pop(0) if route else pos
         # 3. simultaneous move
-        obstacles_next = traj.at(t + 1)
+        obstacles_next = frame(t + 1)
         t += 1
         if nxt == pos:
             res.wait_steps += 1
@@ -239,6 +253,8 @@ def simulate(grid: np.ndarray, method: str, order: Sequence[Cell], traj: Obstacl
                 res.trace.append(pos)
             break
     res.steps = t
+    res.observed_frames = len(seen)
+    res.observed_obstacle_sha256 = trajectory_digest(seen) if seen else ""
     res.path_length = path_length(res.trace)
     res.turning_angle = total_turning_angle(res.trace)
     res.n_turns = len(turning_angles(res.trace))
