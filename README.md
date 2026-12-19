@@ -94,6 +94,8 @@ More figures: `figures/` (light, for the paper) and `figures/slides/` (dark, for
 improved wins, plain wins, both succeed).
 
 ## How to run
+**One notebook for everything:** [`notebooks/full_project_colab.ipynb`](notebooks/full_project_colab.ipynb) is fully self-contained (it writes every source file itself, so it needs no clone). Upload it to Colab and choose *Runtime → Run all* (≈ 2 minutes): tests, static reproduction, all 180 dynamic runs, tables, figures and GIFs.
+
 **Google Colab:** click a badge above and *Runtime → Run all*. The first cell clones this repository; the dynamic
 notebook re-runs the whole study (≈ 1 minute) and the tests.
 
