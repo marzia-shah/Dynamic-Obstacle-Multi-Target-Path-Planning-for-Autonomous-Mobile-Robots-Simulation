@@ -29,6 +29,8 @@ def writefile(rel):
 cells = [md(f"""
 # Dynamic-Obstacle Multi-Target Path Planning for Autonomous Mobile Robots
 ### Complete project in one notebook — Syeda Marzia Shah · Python Capstone, Track A
+*Code version: v2 (after code review: Dijkstra-checked A*, start/goal validation, SHA-256 pairing verification,
+supplementary executed-cell metric). Experiment outcomes are identical to v1; only wall-clock timings vary.*
 
 **Run it:** *Runtime → Run all* (about 2 minutes on Colab). Nothing else is needed: every source file is written by
 this notebook, so no GitHub access is required. The same code is in the repository: {REPO_URL}
@@ -46,7 +48,7 @@ task-completion rate of the improved A*–Greedy method compared with plain A* u
 | 2 | Write and run the automated tests (pytest) |
 | 3 | Static reproduction of Fig. 5 / Table 6 |
 | 4 | Dynamic experiment: 3 obstacle counts × 30 seeds = 90 paired scenarios, 180 runs |
-| 5 | Results tables and statistics |
+| 5 | Results tables, statistics, and the two path definitions |
 | 6 | Figures and animations (all generated from the saved CSV results) |
 | 7 | Conclusions |
 """),
@@ -96,6 +98,8 @@ md("""
 Path validity, target visiting, greedy ordering, obstacle movement rules, same-cell and swap collisions, replanning,
 reproducibility with fixed seeds, completion detection, the 500-step limit and the metric formulas.
 """),
+md("The experiment script is written here too, because two pairing tests import it (it is run in Part 4)."),
+writefile("experiments/run_experiments.py"),
 writefile("tests/test_static.py"),
 writefile("tests/test_dynamic.py"),
 code("""
@@ -168,7 +172,6 @@ This script runs the static benchmark (30 timing repeats), a 0-obstacle control,
 the run table (expected count, identical obstacle trajectories inside every pair, all targets reached in successful
 runs, 500-step limit, no missing values) and saves the CSVs to `experiments/results/`.
 """),
-writefile("experiments/run_experiments.py"),
 code("""
 r = subprocess.run([sys.executable, "experiments/run_experiments.py"], capture_output=True, text=True)
 print(r.stdout[-5000:] if r.returncode == 0 else r.stderr[-5000:])
@@ -199,6 +202,27 @@ show = ["n_obstacles", "both_success", "improved_only_success", "plain_only_succ
 pt[show].set_index("n_obstacles").T.round(5)
 """),
 md("""
+### Two path definitions (planned waypoint line vs cells actually traversed)
+* **Waypoint line (primary, the paper's definition):** start, every waypoint reached, every replanning cell.
+* **Executed cell trajectory (supplementary):** the grid cells the robot occupied, one per time step.
+
+For plain A\\* both are identical. For improved A\\* the robot steps cell by cell along each smoothed line, so its cell
+trajectory is a staircase. Both are reported; neither replaces the other.
+"""),
+writefile("experiments/compute_executed_metrics.py"),
+code("""
+r = subprocess.run([sys.executable, "experiments/compute_executed_metrics.py"], capture_output=True, text=True)
+print(r.stdout[-3000:] if r.returncode == 0 else r.stderr[-3000:])
+assert r.returncode == 0
+"""),
+md("### Independent check of the saved results (pairing digests + 30-run re-simulation sample)"),
+writefile("experiments/verify_saved_results.py"),
+code("""
+r = subprocess.run([sys.executable, "experiments/verify_saved_results.py"], capture_output=True, text=True)
+print(r.stdout[-2000:] if r.returncode == 0 else r.stderr[-3000:])
+assert r.returncode == 0
+"""),
+md("""
 ## Part 6 — Figures and animations
 All figures are made from the CSVs saved in Part 4. Light versions go to `figures/` (paper), dark versions and GIFs to
 `figures/slides/` (presentation).
@@ -213,7 +237,7 @@ code("""
 from IPython.display import Image, display
 for f in ["01_environment.png", "02_static_paths.png", "03_table6_comparison.png", "04_dynamic_snapshots.png",
           "05_dynamic_paired_paths.png", "06_path_length.png", "07_turning_angle.png", "08_completion_rate.png",
-          "09_replanning.png", "10_run_outcomes.png"]:
+          "09_replanning.png", "10_run_outcomes.png", "11_path_definitions.png"]:
     display(Image(filename=f"figures/slides/{f}", width=1000))
 """),
 md("### Animations — both robots face the identical obstacle motion"),
@@ -225,8 +249,12 @@ md("""
 ## Part 7 — Conclusions (from the tables above)
 * **Static reproduction:** path length 78.989 vs the published 79.015 (−0.03 %); length reduction vs my baseline 4.96 %
   vs 4.931 % published. The absolute turning angle cannot be matched because the paper's definition is not consistent.
-* **Path length & turning angle with moving obstacles:** in every seed where both robots finished, improved A\\* + Greedy
-  was ≈ 4 units shorter and turned ≈ 1000° less (Wilcoxon p < 0.001). Obstacles add < 0.5 units for either method.
+* **Path length & turning angle with moving obstacles — depends on the definition:**
+  * on the **waypoint line** (primary), in every seed where both robots finished, improved A\\* + Greedy was ≈ 4 units
+    shorter and turned ≈ 1000° less (Wilcoxon p < 0.001);
+  * on the **cells the grid robot actually steps through** (supplementary), it was ≈ 3 units longer and turned
+    ≈ 1000° more (never shorter: longer in 61 of 62 pairs, equal in 1; 86.04 vs 83.11 even with no obstacles).
+  * Obstacles add < 0.5 units for either method.
 * **Task completion:** falls for both methods as obstacles increase, entirely through collisions (no 500-step failures).
   At 10 obstacles: 16/30 (improved) vs 21/30 (plain); the paired McNemar test is **not significant** (p = 0.125).
 * **Why the smoother route is not safer:** robot time depends on grid steps (Chebyshev distance), and the smoothed route
