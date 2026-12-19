@@ -1,0 +1,16 @@
+\begin{table}[t]
+\caption{Paired comparison per obstacle count (improved $-$ plain, same seed)}
+\label{tab:paired}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{rrrrrrrrrr}
+\toprule
+Obst. & Both & I only & P only & Neither & McNemar $p$ & $\Delta$len & $\Delta$turn & $\Delta$steps & Wilcoxon $p$ \\
+\midrule
+3 & 24 & 1 & 0 & 5 & 1.000 & -4.34 & -1038 & 5.1 & 6.3e-06 \\
+6 & 23 & 1 & 1 & 5 & 1.000 & -4.01 & -997 & 5.2 & 1.0e-05 \\
+10 & 15 & 1 & 6 & 8 & 0.125 & -3.94 & -963 & 5.0 & 4.2e-04 \\
+\bottomrule
+\end{tabular}
+\\[2pt]\raggedright\scriptsize Both/I only/P only/Neither: which method completed the task. $\Delta$ values: mean paired difference over seeds where both succeeded; Wilcoxon signed-rank $p$ for $\Delta$len (same pairs).
+\end{table}

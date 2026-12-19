@@ -1,0 +1,19 @@
+\begin{table}[t]
+\caption{Static Fig.~5 scenario: published Table~6 values vs.\ this reproduction}
+\label{tab:static}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{Paper's method} & \multicolumn{2}{c}{Comparison} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Metric & Publ. & Mine & Publ.\ (Ref.~38) & Mine (plain A*) \\
+\midrule
+Path length & 79.015 & 78.989 & 83.113 & 83.113 \\
+Turning angle (deg) & 1311.276 & 654.7 & 3510 & 1665.0 \\
+Nodes expanded & 207 & 257 & 250 & 264 \\
+Planning time (s) & 1.686 & 0.262 & 1.470 & 0.0014 \\
+\bottomrule
+\end{tabular}
+\\[2pt]\raggedright\scriptsize Publ.\ = published in~\cite{xiang2022}. Mine = measured by my code (planning time: mean of 30 repeats on my hardware, not comparable to the paper's). ``Mine (plain A*)'' is my own baseline, \emph{not} a re-implementation of Ref.~38.
+\end{table}
