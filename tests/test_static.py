@@ -4,7 +4,7 @@ import math
 import numpy as np
 import pytest
 
-from src.astar import NoPathError, astar
+from src.astar import InvalidEndpointError, NoPathError, astar
 from src.environment import (GOAL, START, TARGETS, build_map, can_move, cells_on_line,
                              is_free, line_is_free)
 from src.greedy import IMPROVED, PLAIN, greedy_order, nearest_first_order, plan_route
@@ -50,14 +50,121 @@ def _assert_valid_grid_path(grid, path, start, goal):
         assert can_move(grid, c, d), "illegal move (obstacle or corner cut)"
 
 
-def test_astar_path_valid_and_optimal_length(grid):
-    path, n = astar(grid, START, TARGETS[0])
-    _assert_valid_grid_path(grid, path, START, TARGETS[0])
-    # octile distance is a lower bound; open diagonal corridor -> equal
-    dx, dy = 12, 12
-    assert path_length(path) == pytest.approx(math.sqrt(2) * min(dx, dy) + abs(dx - dy), abs=1e-9) or \
-        path_length(path) >= math.sqrt(2) * 12
-    assert n > 0
+def _dijkstra_cost(grid, start, goal):
+    """Independent reference: plain Dijkstra with the same move rules (8 directions, cost 1 or
+    sqrt(2), no corner cutting). Written separately from src/astar.py on purpose."""
+    import heapq
+    moves = [(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if (dx, dy) != (0, 0)]
+    best = {start: 0.0}
+    heap = [(0.0, start)]
+    while heap:
+        d, (x, y) = heapq.heappop(heap)
+        if (x, y) == goal:
+            return d
+        if d > best[(x, y)]:
+            continue
+        for dx, dy in moves:
+            nx, ny = x + dx, y + dy
+            if grid[ny, nx] != 0:
+                continue
+            if dx and dy and (grid[y, x + dx] != 0 or grid[y + dy, x] != 0):
+                continue                                    # corner cutting
+            nd = d + (math.sqrt(2) if dx and dy else 1.0)
+            if nd < best.get((nx, ny), math.inf):
+                best[(nx, ny)] = nd
+                heapq.heappush(heap, (nd, (nx, ny)))
+    return math.inf
+
+
+def _small_grid(free_cells_xy):
+    """51 x 51 array that is blocked everywhere except the given cells (paper coordinates)."""
+    g = np.ones((51, 51), dtype=int)
+    for x, y in free_cells_xy:
+        g[y, x] = 0
+    return g
+
+
+def test_astar_known_small_grid_hand_computed():
+    """6 x 4 open room: (1,1)->(6,4) needs 3 diagonal + 2 straight moves = 3*sqrt(2) + 2."""
+    g = _small_grid([(x, y) for x in range(1, 7) for y in range(1, 5)])
+    path, _ = astar(g, (1, 1), (6, 4))
+    _assert_valid_grid_path(g, path, (1, 1), (6, 4))
+    assert path_length(path) == pytest.approx(3 * math.sqrt(2) + 2)
+    assert len(path) == 6                                   # 5 moves
+
+
+def test_astar_known_wall_with_gap():
+    """5 x 5 room, wall at x = 3 for y = 1..4, gap at (3,5). Hand-computed shortest cost:
+    (1,1)->(3,5) = 4 + sqrt(2)  (the diagonal (2,4)->(3,5) would cut the corner of (3,4), so two
+    straight steps are needed);  (3,5)->(4,5) = 1;  (4,5)->(5,4) = sqrt(2);  (5,4)->(5,1) = 3.
+    Total = 8 + 2*sqrt(2) = 10.828. Checked against the independent Dijkstra too."""
+    cells = [(x, y) for x in range(1, 6) for y in range(1, 6) if not (x == 3 and y < 5)]
+    g = _small_grid(cells)
+    path, _ = astar(g, (1, 1), (5, 1))
+    _assert_valid_grid_path(g, path, (1, 1), (5, 1))
+    ref = _dijkstra_cost(g, (1, 1), (5, 1))
+    assert path_length(path) == pytest.approx(ref)
+    assert ref == pytest.approx(8 + 2 * math.sqrt(2))
+
+
+def test_astar_matches_dijkstra_on_random_grids():
+    """A* cost == independent Dijkstra cost on 200 random 12 x 12 grids (or both unreachable)."""
+    rng = np.random.default_rng(123)
+    checked = 0
+    for _ in range(200):
+        free = [(x, y) for x in range(1, 13) for y in range(1, 13) if rng.random() > 0.3]
+        if len(free) < 2:
+            continue
+        g = _small_grid(free)
+        i, j = rng.choice(len(free), 2, replace=False)
+        s, t = free[i], free[j]
+        ref = _dijkstra_cost(g, s, t)
+        if math.isinf(ref):
+            with pytest.raises(NoPathError):
+                astar(g, s, t)
+        else:
+            path, _ = astar(g, s, t)
+            _assert_valid_grid_path(g, path, s, t)
+            assert path_length(path) == pytest.approx(ref, abs=1e-9)
+            checked += 1
+    assert checked > 100
+
+
+def test_astar_matches_dijkstra_on_warehouse(grid):
+    for a, b in zip([START] + TARGETS, TARGETS + [GOAL]):
+        path, _ = astar(grid, a, b)
+        assert path_length(path) == pytest.approx(_dijkstra_cost(grid, a, b), abs=1e-9)
+
+
+@pytest.mark.parametrize("bad", [(0, 5), (51, 5), (5, 0), (5, 51), (-1, -1)])
+def test_out_of_bounds_endpoints_rejected(grid, bad):
+    with pytest.raises(InvalidEndpointError):
+        astar(grid, bad, GOAL)
+    with pytest.raises(InvalidEndpointError):
+        astar(grid, START, bad)
+    with pytest.raises(InvalidEndpointError):
+        improved_astar(grid, START, bad)
+
+
+def test_blocked_endpoints_rejected(grid):
+    shelf = (10, 5)                                         # inside a shelf
+    assert not is_free(grid, *shelf)
+    for fn in (astar, improved_astar):
+        with pytest.raises(InvalidEndpointError):
+            fn(grid, shelf, GOAL)
+        with pytest.raises(InvalidEndpointError):
+            fn(grid, START, shelf)
+
+
+@pytest.mark.parametrize("bad", [[1, 1], (1.0, 1.0), (1,), "a"])
+def test_malformed_endpoints_rejected(grid, bad):
+    with pytest.raises(InvalidEndpointError):
+        astar(grid, bad, GOAL)
+
+
+def test_start_equals_goal(grid):
+    path, n = astar(grid, START, START)
+    assert path == [START] and n == 1
 
 
 def test_improved_astar_path_valid(grid):

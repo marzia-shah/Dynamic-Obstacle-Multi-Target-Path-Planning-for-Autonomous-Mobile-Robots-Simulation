@@ -15,6 +15,7 @@ no matter how differently the two robots move.
 """
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 from typing import List, Sequence, Set
 
@@ -35,6 +36,19 @@ class ObstacleTrajectory:
 
     def at(self, t: int) -> List[Cell]:
         return self.positions[min(t, len(self.positions) - 1)]
+
+
+def trajectory_digest(frames: Sequence[Sequence[Cell]]) -> str:
+    """Stable SHA-256 of a list of obstacle frames (same value on every machine and run).
+
+    Unlike Python's hash(), this does not depend on the interpreter, and it covers every
+    coordinate of every obstacle in every frame, in order.
+    """
+    arr = np.asarray(frames, dtype=np.int16).reshape(len(frames), -1)
+    h = hashlib.sha256()
+    h.update(np.asarray(arr.shape, dtype=np.int64).tobytes())
+    h.update(arr.tobytes())
+    return h.hexdigest()
 
 
 def spawn_obstacles(grid: np.ndarray, n: int, rng: np.random.Generator,

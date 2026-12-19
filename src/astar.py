@@ -14,11 +14,31 @@ from typing import Callable, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from .environment import DIRECTIONS, Cell, can_move, dist
+from .environment import DIRECTIONS, MAP_SIZE, Cell, can_move, dist
 
 
 class NoPathError(RuntimeError):
     """Raised when the goal cannot be reached from the start."""
+
+
+class InvalidEndpointError(ValueError):
+    """Raised when the start or goal is outside the map or on a blocked cell."""
+
+
+def validate_endpoint(grid: np.ndarray, cell: Cell, name: str) -> None:
+    """Check that ``cell`` is a pair of ints inside 1..MAP_SIZE and not blocked in ``grid``.
+
+    Before this check, a blocked goal made the search explore the whole reachable map and
+    then raise NoPathError, and a blocked or out-of-map start was silently accepted.
+    """
+    if (not isinstance(cell, tuple) or len(cell) != 2
+            or not all(isinstance(v, (int, np.integer)) for v in cell)):
+        raise InvalidEndpointError(f"{name} must be an (x, y) tuple of ints, got {cell!r}")
+    x, y = cell
+    if not (1 <= x <= MAP_SIZE and 1 <= y <= MAP_SIZE):
+        raise InvalidEndpointError(f"{name} {cell} is outside the map (1..{MAP_SIZE})")
+    if grid[y, x] != 0:
+        raise InvalidEndpointError(f"{name} {cell} is on a blocked cell")
 
 
 def search(grid: np.ndarray, start: Cell, goal: Cell,
@@ -33,7 +53,11 @@ def search(grid: np.ndarray, start: Cell, goal: Cell,
 
     Returns (list of cells start..goal, number of expanded nodes = size of closed set).
     Ties in F are broken first-in-first-out (insertion counter), as in the original notebook.
+    Raises InvalidEndpointError for an out-of-map or blocked start/goal, NoPathError if the
+    goal is unreachable.
     """
+    validate_endpoint(grid, start, "start")
+    validate_endpoint(grid, goal, "goal")
     counter = itertools.count()
     open_heap = [(f_cost(0.0, start), next(counter), start)]
     g_cost = {start: 0.0}
