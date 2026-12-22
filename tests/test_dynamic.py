@@ -263,3 +263,64 @@ def test_improved_executed_cells_differ_from_polyline(grid):
     res = simulate(grid, IMPROVED, TARGETS, static_traj([]))
     poly, cells = res.path_length, path_length(res.robot_cells)
     assert cells >= poly - 1e-9 and cells > poly
+
+
+# ----------------------------------------------------------------------------- path representations
+def test_executed_cell_metrics_hand_computed():
+    """Staircase (1,1)->(2,2)->(3,2)->(4,3): length 2*sqrt(2)+1, two 45 deg heading changes."""
+    cells = [(1, 1), (2, 2), (3, 2), (4, 3)]
+    assert path_length(cells) == pytest.approx(2 * np.sqrt(2) + 1)
+    assert total_turning_angle(cells) == pytest.approx(90.0)
+    poly = [(1, 1), (4, 3)]                                  # the straight line it approximates
+    assert path_length(poly) == pytest.approx(np.sqrt(13))
+    assert path_length(poly) < path_length(cells)
+    assert total_turning_angle(poly) == 0
+
+
+def test_run_row_records_both_representations(grid):
+    for method in (IMPROVED, PLAIN):
+        res = simulate(grid, method, TARGETS, generate_trajectory(grid, 0, 0))
+        row = res.as_row()
+        assert row["waypoint_polyline_length"] == row["path_length"] == path_length(res.trace)
+        assert row["executed_cell_length"] == pytest.approx(path_length(res.robot_cells))
+        assert row["executed_cell_turning_deg"] == pytest.approx(total_turning_angle(res.robot_cells))
+        if method == PLAIN:
+            assert row["executed_cell_length"] == pytest.approx(row["waypoint_polyline_length"])
+        else:
+            assert row["executed_cell_length"] > row["waypoint_polyline_length"]
+            assert row["executed_cell_turning_deg"] > row["waypoint_polyline_turning_deg"]
+
+
+# ----------------------------------------------------------------------------- result versions
+def test_frozen_baseline_matches_manifest():
+    from src.results_io import BASELINE_V1_DIR, check_baseline
+    m = check_baseline(BASELINE_V1_DIR)
+    assert m["results_version"] == "v1" and len(m["files"]) == 7
+
+
+def test_baseline_check_detects_modification(tmp_path):
+    import shutil
+    from src.results_io import BASELINE_V1_DIR, check_baseline
+    d = tmp_path / "v1"
+    shutil.copytree(BASELINE_V1_DIR, d)
+    with open(d / "dynamic_runs_raw.csv", "a") as f:
+        f.write("\n")
+    with pytest.raises(AssertionError):
+        check_baseline(d)
+
+
+def test_unknown_results_folder_has_no_guessed_version(tmp_path):
+    from src.results_io import results_version
+    with pytest.raises(FileNotFoundError):
+        results_version(tmp_path)
+
+
+def test_runner_refuses_to_overwrite_v1_results():
+    import subprocess
+    import sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    for target in ("experiments/results", "experiments/baselines/v1"):
+        r = subprocess.run([sys.executable, "experiments/run_experiments.py", "--quick", "--out", target],
+                           cwd=root, capture_output=True, text=True, timeout=60)
+        assert r.returncode != 0 and "refusing" in r.stderr

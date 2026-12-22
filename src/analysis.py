@@ -26,6 +26,8 @@ def summarise(raw: pd.DataFrame) -> pd.DataFrame:
 
     Path length / turning angle / steps are averaged over SUCCESSFUL runs only
     (n_success observations); completion rate is over ALL runs (failures included).
+    ``path_length_*`` / ``turning_angle_*`` are the WAYPOINT POLYLINE; ``executed_cell_*`` (only
+    present for v2 run tables) is the cell trajectory the robot actually moved along.
     """
     rows = []
     for (n_obs, method), g in raw.groupby(["n_obstacles", "method"], sort=True):
@@ -55,6 +57,12 @@ def summarise(raw: pd.DataFrame) -> pd.DataFrame:
             "order_time_s_mean": g.order_time.mean(),
             "exec_time_s_mean": g.exec_time.mean(), "exec_time_s_total": g.exec_time.sum(),
         })
+        if "executed_cell_length" in g:     # v2 run tables record the executed cell trajectory too
+            rows[-1].update({
+                "executed_cell_length_mean": ok.executed_cell_length.mean(),
+                "executed_cell_length_std": ok.executed_cell_length.std(ddof=1),
+                "executed_cell_turning_mean": ok.executed_cell_turning_deg.mean(),
+                "executed_cell_turning_std": ok.executed_cell_turning_deg.std(ddof=1)})
     return pd.DataFrame(rows)
 
 
@@ -80,7 +88,10 @@ def paired_tests(raw: pd.DataFrame) -> pd.DataFrame:
                "improved_only_success": imp_only, "plain_only_success": pla_only,
                "both_fail": int((~imp.success & ~pla.success).sum()),
                "mcnemar_exact_p": mcnemar_exact(imp_only, pla_only)}
-        for metric in ("path_length", "turning_angle", "steps", "n_replans"):
+        metrics = ["path_length", "turning_angle", "steps", "n_replans"]
+        if "executed_cell_length" in g:     # v2: also the executed cell trajectory
+            metrics += ["executed_cell_length", "executed_cell_turning_deg"]
+        for metric in metrics:
             d = (imp.loc[both_ok, metric] - pla.loc[both_ok, metric]).astype(float)
             row[f"{metric}_mean_diff"] = d.mean() if len(d) else float("nan")
             row[f"{metric}_median_diff"] = d.median() if len(d) else float("nan")

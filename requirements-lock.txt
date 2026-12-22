@@ -1,0 +1,19 @@
+# Full lock of the clean tested runtime environment (Python 3.13.18, Linux x86_64),
+# produced with: pip install -r requirements.txt && pip freeze
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.69.1
+iniconfig==2.3.1
+kiwisolver==1.5.1
+matplotlib==3.11.2
+numpy==2.5.3
+packaging==26.4
+pandas==3.0.5
+pillow==13.0.0
+pluggy==1.7.0
+Pygments==2.21.0
+pyparsing==3.3.4
+pytest==9.1.1
+python-dateutil==4.0.0
+scipy==1.18.1
+tzdata==2026.6

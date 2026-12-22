@@ -9,6 +9,19 @@
   closest (Euclidean) unvisited target from the current position.
 
 ``plan_route`` plans a whole multi-target route for a given order with either planner.
+
+Node-expansion accounting (static benchmark)
+--------------------------------------------
+``plan_route`` returns the expansions of the FINAL route only (one search per segment). This is
+the number reported so far as "nodes expanded" and is now named
+``final_route_planning_nodes_expanded``. ``greedy_order`` itself plans a full candidate route for
+every order it evaluates (with 4 targets: 2 permutations x 3 segments + 3 x 4 + 4 x 5 insertion
+candidates = 38 segment searches) and does not return their expansions. They are counted with the
+instrumentation counter ``astar.SEARCH_STATS`` and reported separately as
+``greedy_evaluation_nodes_expanded``; the sum of both is
+``total_nodes_expanded_including_greedy_evaluation``. Nearest-first uses no search, so for the
+plain method the total equals the final-route count. Planning TIME has always included the
+ordering step for both methods.
 """
 from __future__ import annotations
 
