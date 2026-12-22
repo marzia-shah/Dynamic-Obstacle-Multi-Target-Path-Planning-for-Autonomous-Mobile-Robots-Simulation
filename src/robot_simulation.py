@@ -21,9 +21,21 @@ How the robot follows a plan
 A plan is a list of waypoints: every grid cell for plain A*, or the smoothed key
 points for improved A*. The robot occupies one cell per step, so the polyline between
 waypoints is rasterised into an 8-connected cell sequence (Bresenham line, checked
-free and without corner cutting). Path-length / turning-angle metrics are computed on
-the *executed waypoint polyline*: start, every waypoint the robot actually reached,
-and every cell where it replanned. With 0 obstacles this is exactly the static route.
+free and without corner cutting).
+
+Two path representations (both recorded, never mixed)
+-----------------------------------------------------
+* ``path_length`` / ``turning_angle`` (also written as ``waypoint_polyline_length`` /
+  ``waypoint_polyline_turning_deg``): the EXECUTED WAYPOINT POLYLINE -- start, every waypoint
+  the robot actually reached, and every cell where it replanned, joined by straight lines.
+  This is the paper's geometric definition (Eq. 15). With 0 obstacles it is exactly the static
+  route. It is NOT the distance the grid robot moves.
+* ``executed_cell_length`` / ``executed_cell_turning_deg``: the EXECUTED CELL TRAJECTORY --
+  the cells the robot occupied, one per time step (waits removed), joined centre to centre.
+  This is the movement the simulated robot actually performs.
+For plain A* the two are identical (its waypoints are its cells). For improved A* the robot
+follows each smoothed line cell by cell, so its cell trajectory is a staircase along the
+polyline: longer and with more heading changes than the polyline.
 """
 from __future__ import annotations
 
@@ -102,8 +114,8 @@ class RunResult:
     steps: int = 0                      # time steps used
     targets_reached: int = 0            # incl. final goal (max 5)
     visit_order: List[Cell] = field(default_factory=list)
-    path_length: float = 0.0            # executed waypoint polyline
-    turning_angle: float = 0.0          # deg, heading change summed
+    path_length: float = 0.0            # executed WAYPOINT POLYLINE length (not cells moved)
+    turning_angle: float = 0.0          # deg, heading change summed along the waypoint polyline
     n_turns: int = 0
     grid_moves: int = 0                 # steps in which the robot changed cell
     wait_steps: int = 0
@@ -136,6 +148,12 @@ class RunResult:
             "min_obstacle_distance")}
         d["replan_time_mean"] = self.replan_time_mean
         d["visit_order"] = ";".join(f"{x}-{y}" for x, y in self.visit_order)
+        # explicit names for the two path representations (see module docstring)
+        d["waypoint_polyline_length"] = self.path_length
+        d["waypoint_polyline_turning_deg"] = self.turning_angle
+        d["executed_cell_length"] = path_length(self.robot_cells)
+        d["executed_cell_turning_deg"] = total_turning_angle(self.robot_cells)
+        d["executed_cell_turns"] = len(turning_angles(self.robot_cells))
         d["observed_frames"] = self.observed_frames
         d["observed_obstacle_sha256"] = self.observed_obstacle_sha256
         return d

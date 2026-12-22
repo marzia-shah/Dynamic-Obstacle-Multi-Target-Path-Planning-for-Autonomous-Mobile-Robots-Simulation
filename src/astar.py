@@ -21,6 +21,22 @@ class NoPathError(RuntimeError):
     """Raised when the goal cannot be reached from the start."""
 
 
+# Instrumentation only (does not influence the search). Every call of ``search`` adds exactly one
+# to "calls" and its closed-set size to "expanded", on success AND when it raises NoPathError, so
+# searches that fail (e.g. before the improved planner falls back to plain A*) are counted too.
+# Used to report total node expansions including the greedy order evaluation (static benchmark).
+SEARCH_STATS = {"calls": 0, "expanded": 0, "failed_calls": 0}
+
+
+def reset_search_stats() -> None:
+    SEARCH_STATS.update(calls=0, expanded=0, failed_calls=0)
+
+
+def search_stats() -> dict:
+    """Snapshot (copy) of the counters."""
+    return dict(SEARCH_STATS)
+
+
 class InvalidEndpointError(ValueError):
     """Raised when the start or goal is outside the map or on a blocked cell."""
 
@@ -74,6 +90,8 @@ def search(grid: np.ndarray, start: Cell, goal: Cell,
             while cur is not None:
                 path.append(cur)
                 cur = parent[cur]
+            SEARCH_STATS["calls"] += 1
+            SEARCH_STATS["expanded"] += len(closed)
             return path[::-1], len(closed)
         for d in directions(node):
             if not can_move(grid, node, d):
@@ -83,6 +101,9 @@ def search(grid: np.ndarray, start: Cell, goal: Cell,
             if new_g < g_cost.get(nb, math.inf):
                 g_cost[nb], parent[nb] = new_g, node
                 heapq.heappush(open_heap, (f_cost(new_g, nb), next(counter), nb))
+    SEARCH_STATS["calls"] += 1
+    SEARCH_STATS["expanded"] += len(closed)
+    SEARCH_STATS["failed_calls"] += 1
     raise NoPathError(f"No path from {start} to {goal}")
 
 

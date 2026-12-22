@@ -1,17 +1,24 @@
 """Write paper/generated/*.tex (tables + \\newcommand macros) from the saved CSVs.
 
-    python experiments/export_paper_numbers.py
+    python experiments/export_paper_numbers.py [--results DIR]   (default experiments/results_v2)
 
-Every measured number in the paper is read from experiments/results/ by this script.
+Every measured number in the paper is read from one results folder by this script; its results
+version is written into the macros (\ResultsVersion).
 The only typed-in numbers are the published Table 6 values (labelled as published).
 """
 import json
+import sys
 from pathlib import Path
 
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-RES = ROOT / "experiments" / "results"
+sys.path.insert(0, str(ROOT))
+from src.results_io import DEFAULT_RESULTS_DIR, results_version  # noqa: E402
+
+RES = DEFAULT_RESULTS_DIR
+if "--results" in sys.argv:
+    RES = Path(sys.argv[sys.argv.index("--results") + 1])
 OUT = ROOT / "paper" / "generated"
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -32,6 +39,7 @@ def m(name, value):
 
 
 imp, pla = sts.loc["improved"], sts.loc["plain"]
+m("ResultsVersion", results_version(RES))
 m("StatImpLen", f"{imp.path_length:.3f}")
 m("StatPlaLen", f"{pla.path_length:.3f}")
 m("StatImpTurn", f"{imp.turning_angle_deg:.1f}")
@@ -42,8 +50,11 @@ m("StatImpDoubleTurn", f"{2 * imp.turning_angle_deg:.1f}")
 m("StatPlaDoubleTurn", f"{2 * pla.turning_angle_deg:.1f}")
 m("StatImpTurns", f"{int(imp.n_turns)}")
 m("StatPlaTurns", f"{int(pla.n_turns)}")
-m("StatImpNodes", f"{int(imp.nodes_expanded)}")
-m("StatPlaNodes", f"{int(pla.nodes_expanded)}")
+m("StatImpNodes", f"{int(imp.final_route_planning_nodes_expanded)}")          # final route only
+m("StatPlaNodes", f"{int(pla.final_route_planning_nodes_expanded)}")
+m("StatImpNodesTotal", f"{int(imp.total_nodes_expanded_including_greedy_evaluation)}")  # incl. greedy evaluation
+m("StatImpGreedyNodes", f"{int(imp.greedy_evaluation_nodes_expanded)}")
+m("StatImpSearchCalls", f"{int(imp.total_search_calls)}")
 m("StatImpTime", f"{imp.planning_time_s_mean:.3f}")
 m("StatImpTimeSd", f"{imp.planning_time_s_std:.3f}")
 m("StatPlaTimeMs", f"{1000 * pla.planning_time_s_mean:.2f}")
@@ -92,10 +103,10 @@ m("RepMsImpMin", f"{1000 * (rep[rep.method == 'improved'].replan_time_total / re
 m("RepMsImpMax", f"{1000 * (rep[rep.method == 'improved'].replan_time_total / rep[rep.method == 'improved'].n_replans).max():.2f}")
 m("OrderTime", f"{raw[raw.method == 'improved'].order_time.mean():.3f}")
 
-# ---- supplementary executed-cell metric (v1, computed from saved trajectories)
+# ---- executed-cell metric (actual movement), computed from the saved trajectories
 from scipy import stats  # noqa: E402
-sup = pd.read_csv(RES / "v1_supplementary_executed_metrics.csv")
-ctl = pd.read_csv(RES / "v1_supplementary_control_0_obstacles.csv").set_index("method")
+sup = pd.read_csv(RES / "supplementary_executed_metrics.csv")
+ctl = pd.read_csv(RES / "supplementary_control_0_obstacles.csv").set_index("method")
 m("CtlImpCellLen", f"{ctl.loc['improved', 'executed_cell_length']:.2f}")
 m("CtlImpCellTurn", f"{ctl.loc['improved', 'executed_cell_turning_deg']:.0f}")
 m("CtlPlaCellLen", f"{ctl.loc['plain', 'executed_cell_length']:.2f}")
@@ -122,7 +133,7 @@ for n in (3, 6, 10):
         f"{oi.executed_cell_turning_deg.mean():.0f} & {op.executed_cell_turning_deg.mean():.0f} & "
         f"{dl.mean():+.2f} & {dt.mean():+.0f} \\\\")
 t4 = r"""\begin{table}[t]
-\caption{Two path definitions in the dynamic runs (means over successful runs). WP = executed waypoint polyline (primary metric); Cells = executed cell trajectory (supplementary). For plain A* both are identical.}
+\caption{Two path representations in the dynamic runs (means over successful runs). WP = executed waypoint polyline (geometric, the paper's definition); Cells = executed cell trajectory (the movement the grid robot actually performs). For plain A* both are identical.}
 \label{tab:cells}
 \centering\scriptsize
 \setlength{\tabcolsep}{2.4pt}
@@ -160,12 +171,13 @@ Metric & Publ. & Mine & Publ.\ (Ref.~38) & Mine (plain A*) \\
 """ + \
     f"Path length & 79.015 & {imp.path_length:.3f} & 83.113 & {pla.path_length:.3f} \\\\\n" + \
     f"Turning angle (deg) & 1311.276 & {imp.turning_angle_deg:.1f} & 3510 & {pla.turning_angle_deg:.1f} \\\\\n" + \
-    f"Nodes expanded & 207 & {int(imp.nodes_expanded)} & 250 & {int(pla.nodes_expanded)} \\\\\n" + \
+    f"Nodes expanded, final route$^a$ & 207 & {int(imp.final_route_planning_nodes_expanded)} & 250 & {int(pla.final_route_planning_nodes_expanded)} \\\\\n" + \
+    f"Nodes incl.\\ greedy evaluation$^b$ & -- & {int(imp.total_nodes_expanded_including_greedy_evaluation)} & -- & {int(pla.total_nodes_expanded_including_greedy_evaluation)} \\\\\n" + \
     f"Planning time (s) & 1.686 & {imp.planning_time_s_mean:.3f} & 1.470 & {pla.planning_time_s_mean:.4f} \\\\\n" + \
     r"""\bottomrule
 \end{tabular}
 \\[2pt]\raggedright\scriptsize Publ.\ = published in~\cite{xiang2022}. Mine = measured by my code (planning time: mean of """ + \
-    f"{int(imp.repeats)}" + r""" repeats on my hardware, not comparable to the paper's). ``Mine (plain A*)'' is my own baseline, \emph{not} a re-implementation of Ref.~38.
+    f"{int(imp.repeats)}" + r""" repeats on my hardware, not comparable to the paper's). ``Mine (plain A*)'' is my own baseline, \emph{not} a re-implementation of Ref.~38. Path length and turning angle: waypoint polyline. $^a$Expansions of the final route search only (the quantity compared with Table~6). $^b$Plus every search made while the greedy step evaluated candidate orders; planning time includes this step.
 \end{table}
 """
 (OUT / "table_static.tex").write_text(t1)

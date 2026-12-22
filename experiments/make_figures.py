@@ -1,6 +1,9 @@
-"""Generate every figure from the SAVED results in experiments/results/.
+"""Generate every figure from the SAVED results of one results folder.
 
-    python experiments/make_figures.py
+    python experiments/make_figures.py [--results DIR]      (default experiments/results_v2)
+
+The results version (from run_metadata.json) is printed and recorded in figures/FIGURES_SOURCE.json,
+so the figures can always be traced to the run that produced them.
 
 Writes figures/*.png (light, for the paper/README) and figures/slides/*.png
 (dark, for the presentation), plus figures/dynamic_simulation.gif.
@@ -26,8 +29,12 @@ from matplotlib.patches import FancyBboxPatch  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src.environment import GOAL, START, TARGETS  # noqa: E402
+from src.results_io import DEFAULT_RESULTS_DIR, results_version  # noqa: E402
 
-RES = ROOT / "experiments" / "results"
+RES = DEFAULT_RESULTS_DIR
+if "--results" in sys.argv:
+    RES = Path(sys.argv[sys.argv.index("--results") + 1])
+VERSION = results_version(RES)
 FIG = ROOT / "figures"
 
 # Published Xiang et al. (2022) Table 6 values (not computed here)
@@ -137,7 +144,7 @@ def fig_static(th, st):
         ax.set_title(LABEL[method], loc="left", color=th["text"])
         txt = (f"Path length  {r.path_length:.3f}\n"
                f"Turning angle  {r.turning_angle_deg:.1f}°\n"
-               f"Turns  {r.n_turns}    Nodes expanded  {r.nodes_expanded}")
+               f"Turns  {r.n_turns}    Nodes expanded (final route)  {r.final_route_planning_nodes_expanded}")
         ax.text(0.03, 0.97, txt, transform=ax.transAxes, va="top", fontsize=9.5, color=th["text"],
                 bbox=dict(boxstyle="round,pad=0.5", fc=th["bg"], ec=th[method], lw=1.5), zorder=10)
     fig.suptitle("Static reproduction of Fig. 5: same targets, same order (T1 → T2 → T3 → T4 → Goal)",
@@ -149,8 +156,8 @@ def fig_table6(th, sts):
     """Published Table 6 vs this reproduction (path length, turning angle)."""
     ours = sts.set_index("method")
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
-    specs = [("path_length", "Average path length (grid units)", "path_length"),
-             ("turning_angle", "Total turning angle (deg)", "turning_angle_deg")]
+    specs = [("path_length", "Path length, waypoint polyline (grid units)", "path_length"),
+             ("turning_angle", "Total turning angle, waypoint polyline (deg)", "turning_angle_deg")]
     for ax, (key, title, col) in zip(axes, specs):
         groups = ["Paper's method\n(improved A* + greedy)", "Comparison method"]
         pub = PUB[key]
@@ -390,9 +397,9 @@ def fig_outcomes(th, summ):
 
 # ------------------------------------------------------------------ two path definitions
 def fig_path_definitions(th):
-    """Waypoint polyline (primary) vs executed cell trajectory (supplementary), v1 results."""
-    sup = pd.read_csv(RES / "v1_supplementary_executed_metrics.csv")
-    ctl = pd.read_csv(RES / "v1_supplementary_control_0_obstacles.csv")
+    """Waypoint polyline (geometric) vs executed cell trajectory (actual movement)."""
+    sup = pd.read_csv(RES / "supplementary_executed_metrics.csv")
+    ctl = pd.read_csv(RES / "supplementary_control_0_obstacles.csv")
     ok = sup[sup.success]
     counts = [0, 3, 6, 10]
     fig, axes = plt.subplots(1, 2, figsize=(14, 5.4))
@@ -400,8 +407,8 @@ def fig_path_definitions(th):
              ("waypoint_polyline_turning_deg", "executed_cell_turning_deg", "Total turning angle (deg)")]
     w = 0.26
     for ax, (wp, cell, title) in zip(axes, specs):
-        series = [("Improved: waypoint line (primary)", "improved", wp, dict(color=th["improved"])),
-                  ("Improved: actual cells (supplementary)", "improved", cell,
+        series = [("Improved: waypoint polyline (geometric)", "improved", wp, dict(color=th["improved"])),
+                  ("Improved: executed cells (actual movement)", "improved", cell,
                    dict(color=th["panel"], edgecolor=th["improved"], hatch="////", linewidth=1.5)),
                   ("Plain A*: line = cells", "plain", wp, dict(color=th["plain"]))]
         for k, (lab, meth, col, kw) in enumerate(series):
@@ -467,7 +474,8 @@ def make_gif(ex, n_obs, seed, th, fname):
                 msg += "  ✓ all targets reached" if r["success"] else f"  ✗ {r['failure_reason']}"
                 robot.set_mfc(th[m] if r["success"] else "#ec4647")
             status.set_text(msg)
-        sup.set_text(f"{n_obs} moving obstacles · seed {seed} · identical obstacle motion for both robots")
+        sup.set_text(f"{n_obs} moving obstacles · seed {seed} · identical obstacle motion · "
+                     f"trail = waypoint polyline, dot = robot cell")
         return []
 
     frames = list(range(T + 1)) + [T] * 12
@@ -498,6 +506,7 @@ def main():
             fig_path_definitions(th)
         print("figure 11 written")
         return
+    print(f"figures from {RES} (results version {VERSION})")
     raw = pd.read_csv(RES / "dynamic_runs_raw.csv")
     summ = pd.read_csv(RES / "dynamic_summary.csv")
     st = pd.read_csv(RES / "static_benchmark_runs.csv")
@@ -513,16 +522,22 @@ def main():
         fig_dynamic_snapshots(th, ex, 10, snap_seed)
         fig_dynamic_paired(th, ex, 10, gif_seed)
         fig_metric(th, raw, sts, "path_length", "Path length, waypoint line (grid units)",
-                   "Path length vs. number of moving obstacles", "06_path_length.png", "path_length")
+                   "Waypoint-polyline path length vs. number of moving obstacles", "06_path_length.png",
+                   "path_length")
         fig_metric(th, raw, sts, "turning_angle", "Total turning angle, waypoint line (deg)",
-                   "Total turning angle vs. number of moving obstacles", "07_turning_angle.png",
+                   "Waypoint-polyline turning angle vs. number of moving obstacles", "07_turning_angle.png",
                    "turning_angle_deg")
         fig_completion(th, summ)
         fig_replanning(th, raw, summ)
         fig_outcomes(th, summ)
-        if (RES / "v1_supplementary_executed_metrics.csv").exists():
+        if (RES / "supplementary_executed_metrics.csv").exists():
             fig_path_definitions(th)
         print("figures written:", th["out"])
+    (FIG / "FIGURES_SOURCE.json").write_text(json.dumps(
+        {"results_folder": str(RES.relative_to(ROOT)) if RES.is_relative_to(ROOT) else str(RES),
+         "results_version": VERSION, "snapshot_seed_10_obstacles": snap_seed,
+         "gif_seeds_10_obstacles": {"improved_wins": gif_seed, "plain_wins": gif_seed_b,
+                                    "both_succeed": snap_seed}}, indent=2))
     make_gif(ex, 10, gif_seed, THEMES["dark"], fname="dynamic_simulation_improved_wins.gif")
     make_gif(ex, 10, gif_seed_b, THEMES["dark"], fname="dynamic_simulation_plain_wins.gif")
     make_gif(ex, 10, snap_seed, THEMES["dark"], fname="dynamic_simulation_both_succeed.gif")

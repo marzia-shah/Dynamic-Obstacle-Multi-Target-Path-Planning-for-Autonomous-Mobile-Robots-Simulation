@@ -232,3 +232,79 @@ def test_metric_calculations():
     straight = [(0, 0), (1, 1), (2, 2), (2, 2)]           # duplicate (waiting) ignored
     assert total_turning_angle(straight) == 0.0
     assert total_turning_angle([(0, 0), (1, 0), (0, 0)]) == pytest.approx(180.0)
+
+
+# ----------------------------------------------------------------------------- node-expansion accounting
+from src.astar import reset_search_stats, search, search_stats  # noqa: E402
+from src.improved_astar import allowed_directions  # noqa: E402
+
+
+def test_search_stats_count_every_call_exactly_once(grid):
+    reset_search_stats()
+    _, n1 = astar(grid, START, TARGETS[0])
+    _, n2 = improved_astar(grid, TARGETS[0], TARGETS[1])
+    s = search_stats()
+    assert s["calls"] == 2 and s["failed_calls"] == 0
+    assert s["expanded"] == n1 + n2
+
+
+def test_search_stats_count_failed_searches(grid):
+    g = grid.copy()
+    g[1:4, 1:4] = 1                               # wall the start cell in, keep it free
+    g[2, 2] = 0
+    reset_search_stats()
+    with pytest.raises(NoPathError):
+        astar(g, (2, 2), GOAL)
+    s = search_stats()
+    assert s["calls"] == 1 and s["failed_calls"] == 1 and s["expanded"] == 1
+
+
+def test_greedy_evaluation_searches_counted(grid):
+    """4 targets, m = 2: 2 permutations x 3 segments + 3 x 4 + 4 x 5 insertion candidates = 38."""
+    reset_search_stats()
+    order = greedy_order(grid, START, TARGETS, GOAL, np.random.default_rng(0))
+    greedy = search_stats()
+    assert greedy["calls"] == 38 and greedy["failed_calls"] == 0
+    _, final_nodes = plan_route(grid, [START] + order + [GOAL], IMPROVED)
+    total = search_stats()
+    assert total["calls"] == 38 + 5
+    assert total["expanded"] == greedy["expanded"] + final_nodes   # no double counting
+    assert greedy["expanded"] > final_nodes
+
+
+def test_nearest_first_makes_no_search():
+    reset_search_stats()
+    nearest_first_order(START, TARGETS)
+    assert search_stats()["calls"] == 0
+
+
+# ----------------------------------------------------------------------------- modified A* guarantees
+def _props():
+    import importlib.util
+    from pathlib import Path
+    p = Path(__file__).resolve().parents[1] / "experiments" / "check_improved_astar_properties.py"
+    spec = importlib.util.spec_from_file_location("props", p)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_heuristic_copy_reproduces_improved_planner(grid):
+    """The diagnostic's copy of H' gives exactly the planner's path and expansion count."""
+    props = _props()
+    for a, b in [(START, TARGETS[0]), (TARGETS[1], TARGETS[2]), (TARGETS[3], GOAL)]:
+        hp, _, _ = props.improved_heuristic(grid, a, b)
+        mine = search(grid, a, b, lambda g, n: g + hp(n), lambda n: allowed_directions(grid, n, b))
+        assert mine == improved_astar(grid, a, b)
+
+
+def test_modified_heuristic_can_overestimate():
+    """Counterexample on an empty map: a cell farther from the target than the segment start
+    gets -alpha*C > 0, so H' exceeds the true remaining cost (not admissible)."""
+    from src.environment import MAP_SIZE
+    g = np.ones((MAP_SIZE + 2, MAP_SIZE + 2), dtype=int)
+    g[1:MAP_SIZE + 1, 1:MAP_SIZE + 1] = 0
+    hp, alpha, beta = _props().improved_heuristic(g, (10, 10), (20, 10))
+    assert beta == 0 and alpha == 1
+    assert hp((5, 10)) == pytest.approx(15 + (1 / 50) * 5 / 10 * 15)   # true cost is 15
+    assert hp((5, 10)) > 15

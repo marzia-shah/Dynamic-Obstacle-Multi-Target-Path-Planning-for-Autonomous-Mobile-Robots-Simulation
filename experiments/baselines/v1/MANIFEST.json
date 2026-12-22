@@ -1,0 +1,19 @@
+{
+  "results_version": "v1",
+  "kind": "frozen historical baseline (read-only)",
+  "source": "git branch backup-v1-results-2026-12-19, commit 1f1e30d2c0f6e9f68f35a003e9ab925578432b7e, folder experiments/results/",
+  "produced_utc": "2026-12-19 14:30:57 (environment.json date_utc of the v1 run)",
+  "note": "Byte-identical copies of the v1 result files. example_runs.json (3 MB, full traces) is not duplicated here; it stays in experiments/results/ and on the backup branch.",
+  "external_files": {
+    "experiments/results/example_runs.json": "faf742378ce5f06b4b62d368bf9e08dee27dc220ec8e4ae336d458e046679ace"
+  },
+  "files": {
+    "dynamic_control_0_obstacles.csv": "6621395ed52e1ce03121b95e8ffa0cfc60398828756001c1ce0b6244762a6697",
+    "dynamic_paired_tests.csv": "06f665a3f0d65d130fad95b1279c47b333682d0f971ec8ab716083d701c519d0",
+    "dynamic_runs_raw.csv": "82220dac32493cb93f5eebd0135c5f5a0434bde4abc748697a28e03fc1afe3b8",
+    "dynamic_summary.csv": "8fa8bba5738af115acf13b76ba40c12f0b8f0501db76b79ab6188296116edfc4",
+    "environment.json": "821ce05f43bb90f32a72d22cf3349eb71f000fc8f14cdb78ed652024f09ad44b",
+    "static_benchmark_runs.csv": "b842020ca86b918d6bda4ff943ca8f82a05e7543c410359d3fba40f16eeaed58",
+    "static_benchmark_summary.csv": "b0776b590eda17246be22d9eecfe2eda8f935c156db32b914ce915143fa6687d"
+  }
+}

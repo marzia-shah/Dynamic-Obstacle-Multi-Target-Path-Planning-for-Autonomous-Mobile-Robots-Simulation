@@ -2,15 +2,23 @@
 
     python experiments/run_experiments.py            # full study (90 paired scenarios)
     python experiments/run_experiments.py --quick    # 3 seeds per condition, smoke test only
+    python experiments/run_experiments.py --out DIR  # write somewhere else
 
-Outputs (experiments/results/):
+This is FRESH EXPERIMENT EXECUTION. Results go to experiments/results_v2/ (results version "v2",
+recorded in run_metadata.json and in a results_version column). The original v1 results in
+experiments/results/ and the frozen baseline in experiments/baselines/v1/ are never written:
+the script refuses those folders. Use verify_saved_results.py for consistency checks and
+compare_with_baseline.py for the comparison with v1.
+
+Outputs (in the results folder):
+    run_metadata.json             results version, time, code commit
     static_benchmark_runs.csv     static reproduction, repeated timing runs
     static_benchmark_summary.csv  static means vs published Table 6
     dynamic_runs_raw.csv          one row per (obstacle count, seed, method): 180 rows
     dynamic_summary.csv           per (obstacle count, method)
     dynamic_paired_tests.csv      paired comparisons per obstacle count
     dynamic_control_0_obstacles.csv  sanity check: dynamic simulator with no obstacles
-    example_runs.json             full traces of a few runs, for the figures/animation
+    example_runs.json             full traces of every run (figures, animations, checks)
     environment.json              hardware / software used
 """
 from __future__ import annotations
@@ -30,13 +38,16 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.analysis import paired_tests, summarise  # noqa: E402
+from src.astar import reset_search_stats, search_stats  # noqa: E402
+from src.results_io import (BASELINE_V1_DIR, DEFAULT_RESULTS_DIR, ORIGINAL_V1_DIR,  # noqa: E402
+                            RESULTS_VERSION, write_run_metadata)
 from src.dynamic_obstacles import generate_trajectory, trajectory_digest  # noqa: E402
 from src.environment import GOAL, START, TARGETS, build_map  # noqa: E402
 from src.greedy import IMPROVED, PLAIN, greedy_order, nearest_first_order, plan_route  # noqa: E402
 from src.metrics import interior_angle_sum, path_length, total_turning_angle, turning_angles  # noqa: E402
 from src.robot_simulation import MAX_STEPS, simulate  # noqa: E402
 
-OUT = ROOT / "experiments" / "results"
+OUT = DEFAULT_RESULTS_DIR
 OBSTACLE_COUNTS = [3, 6, 10]
 N_SEEDS = 30
 STATIC_REPEATS = 30
@@ -70,22 +81,48 @@ def environment_info() -> dict:
 
 
 def run_static(grid) -> pd.DataFrame:
-    """Static Fig. 5 reproduction, repeated to measure planning time."""
+    """Static Fig. 5 reproduction, repeated to measure planning time.
+
+    Metric definitions (identical for both methods):
+      planning_time_s                       target ordering + final route planning (wall clock)
+      final_route_planning_nodes_expanded   expansions of the final route only (one search per
+                                            segment); this is the number reported in v1 as
+                                            "nodes_expanded" and compared with Table 6
+      greedy_evaluation_nodes_expanded      expansions of every search made while greedy_order
+                                            evaluated candidate orders (0 for nearest-first)
+      total_nodes_expanded_including_greedy_evaluation   sum of the two
+    The counts come from astar.SEARCH_STATS, which every search call updates exactly once; the
+    final-route count is cross-checked against plan_route's own return value.
+    """
     rows = []
     for rep in range(STATIC_REPEATS):
         rng = np.random.default_rng(rep)
         for method in (IMPROVED, PLAIN):
+            reset_search_stats()
             t0 = time.perf_counter()
             order = (greedy_order(grid, START, TARGETS, GOAL, rng) if method == IMPROVED
                      else nearest_first_order(START, TARGETS))
+            after_order = search_stats()
             pts, nodes = plan_route(grid, [START] + order + [GOAL], method)
             dt = time.perf_counter() - t0
-            rows.append({"repeat": rep, "method": method, "planning_time_s": dt,
+            after_route = search_stats()
+            final_calls = after_route["calls"] - after_order["calls"]
+            final_nodes = after_route["expanded"] - after_order["expanded"]
+            # exactly-once check: the counter agrees with plan_route's own count, one search per segment
+            assert final_nodes == nodes and final_calls == len(TARGETS) + 1, (final_nodes, nodes, final_calls)
+            rows.append({"results_version": RESULTS_VERSION, "repeat": rep, "method": method,
+                         "planning_time_s": dt,
                          "path_length": path_length(pts),
                          "turning_angle_deg": total_turning_angle(pts),
                          "n_turns": len(turning_angles(pts)),
                          "interior_angle_sum_deg": interior_angle_sum(pts),
-                         "nodes_expanded": nodes, "n_waypoints": len(pts),
+                         "final_route_planning_nodes_expanded": nodes,
+                         "greedy_evaluation_nodes_expanded": after_order["expanded"],
+                         "total_nodes_expanded_including_greedy_evaluation": after_route["expanded"],
+                         "greedy_evaluation_search_calls": after_order["calls"],
+                         "total_search_calls": after_route["calls"],
+                         "failed_search_calls": after_route["failed_calls"],
+                         "n_waypoints": len(pts),
                          "order": ";".join(f"{x}-{y}" for x, y in order),
                          "route": ";".join(f"{x}-{y}" for x, y in pts)})
     return pd.DataFrame(rows)
@@ -98,7 +135,12 @@ def static_summary(df: pd.DataFrame) -> pd.DataFrame:
                      "path_length": g.path_length.mean(), "path_length_std": g.path_length.std(ddof=1),
                      "turning_angle_deg": g.turning_angle_deg.mean(),
                      "interior_angle_sum_deg": g.interior_angle_sum_deg.mean(),
-                     "n_turns": g.n_turns.mean(), "nodes_expanded": g.nodes_expanded.mean(),
+                     "n_turns": g.n_turns.mean(),
+                     "final_route_planning_nodes_expanded": g.final_route_planning_nodes_expanded.mean(),
+                     "greedy_evaluation_nodes_expanded": g.greedy_evaluation_nodes_expanded.mean(),
+                     "total_nodes_expanded_including_greedy_evaluation":
+                         g.total_nodes_expanded_including_greedy_evaluation.mean(),
+                     "total_search_calls": g.total_search_calls.mean(),
                      "planning_time_s_mean": g.planning_time_s.mean(),
                      "planning_time_s_std": g.planning_time_s.std(ddof=1),
                      "planning_time_s_min": g.planning_time_s.min(),
@@ -124,7 +166,7 @@ def run_dynamic(grid, seeds, counts):
                          if method == IMPROVED else nearest_first_order(START, TARGETS))
                 order_time = time.perf_counter() - t0
                 res = simulate(grid, method, order, traj, order_time=order_time)
-                row = res.as_row()
+                row = {"results_version": RESULTS_VERSION, **res.as_row()}
                 row["trajectory_sha256"] = trajectory_digest(traj.positions)
                 rows.append(row)
                 examples[f"{n_obs}_{seed}_{method}"] = {
@@ -161,11 +203,17 @@ def verify_pairing(grid, raw: pd.DataFrame) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true", help="3 seeds only; results NOT final")
+    ap.add_argument("--out", type=Path, default=OUT, help="results folder (default experiments/results_v2)")
     args = ap.parse_args()
-    out = OUT / "quick_test" if args.quick else OUT
+    out = args.out / "quick_test" if args.quick else args.out
+    for protected in (ORIGINAL_V1_DIR, BASELINE_V1_DIR):
+        if out.resolve() == protected.resolve() or protected.resolve() in out.resolve().parents:
+            sys.exit(f"refusing to write into {protected}: it holds the v1 results")
     out.mkdir(parents=True, exist_ok=True)
     grid = build_map()
     seeds = list(range(3 if args.quick else N_SEEDS))
+    meta = write_run_metadata(out, quick=args.quick, n_seeds=len(seeds), obstacle_counts=OBSTACLE_COUNTS)
+    print(f"Fresh experiment execution -> {out}  (results_version {meta['results_version']})")
 
     (out / "environment.json").write_text(json.dumps(environment_info(), indent=2))
 

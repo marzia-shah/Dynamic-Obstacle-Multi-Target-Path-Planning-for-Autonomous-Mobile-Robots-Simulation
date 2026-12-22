@@ -13,6 +13,24 @@
 
 Interpretations of under-specified details are listed in docs/ASSUMPTIONS.md
 (identical to the table in the original notebook).
+
+Optimality: this is NOT standard optimal A*
+-------------------------------------------
+Plain A* (``astar.py``) is optimal on the 8-connected grid because its Euclidean H is
+admissible and consistent. The improved planner gives up that guarantee in three ways:
+  * H'(n) = H(n) + o(n) is not admissible in general. beta*I(n) > 0 whenever an obstacle cell
+    lies on the line node -> target, and -alpha*C(n) > 0 whenever the node is farther from the
+    target than the segment start (r > R). Either term can push H' above the true remaining
+    cost. H' is not consistent either, and ``search`` closes expanded nodes without reopening
+    them, so the first path found is not guaranteed to be the cheapest even on the graph it searches.
+  * The adaptive 3/5-direction rule removes moves, so the searched graph is a goal-dependent
+    subgraph of the 8-connected grid; the optimal grid path may not be in it.
+  * Smoothing turns the cell path into an any-angle polyline. It never lengthens the route, but it
+    is not a shortest any-angle path (e.g. Theta*) either.
+So improved A* + smoothing is a heuristic planner: its routes are feasible and, on this map,
+shorter as polylines, but no global optimality is claimed. ``experiments/check_improved_astar_properties.py``
+measures how often these properties are violated on the benchmark map. The algorithm itself is
+unchanged; this note only states what it does and does not guarantee.
 """
 from __future__ import annotations
 
