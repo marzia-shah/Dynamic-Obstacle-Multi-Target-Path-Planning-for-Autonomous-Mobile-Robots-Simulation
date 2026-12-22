@@ -144,7 +144,7 @@ def fig_static(th, st):
         ax.set_title(LABEL[method], loc="left", color=th["text"])
         txt = (f"Path length  {r.path_length:.3f}\n"
                f"Turning angle  {r.turning_angle_deg:.1f}°\n"
-               f"Turns  {r.n_turns}    Nodes expanded (final route)  {r.final_route_planning_nodes_expanded}")
+               f"Turns  {r.n_turns}    Nodes (final route)  {r.final_route_planning_nodes_expanded}")
         ax.text(0.03, 0.97, txt, transform=ax.transAxes, va="top", fontsize=9.5, color=th["text"],
                 bbox=dict(boxstyle="round,pad=0.5", fc=th["bg"], ec=th[method], lw=1.5), zorder=10)
     fig.suptitle("Static reproduction of Fig. 5: same targets, same order (T1 → T2 → T3 → T4 → Goal)",
@@ -426,13 +426,14 @@ def fig_path_definitions(th):
         ax.yaxis.grid(True, color=th["grid"])
         ax.set_axisbelow(True)
         ax.tick_params(axis="x", length=0)
-    axes[0].legend(loc="upper left", fontsize=9)
+    hs, ls = axes[0].get_legend_handles_labels()
+    fig.legend(hs, ls, loc="upper center", bbox_to_anchor=(0.5, 0.93), ncol=3, fontsize=9.5, frameon=False)
     fig.suptitle("Two ways to measure the same runs: the smoothed waypoint line vs the cells the grid robot steps through",
                  x=0.02, ha="left", fontsize=13.5, fontweight="bold")
-    fig.text(0.02, -0.02, "Means over successful runs (0 obstacles = deterministic control run). "
+    fig.text(0.02, -0.03, "Means over successful runs (0 obstacles = deterministic control run). "
              "Plain A*'s waypoints are its cells, so both definitions coincide for it.",
              fontsize=9, color=th["muted"])
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0, 1, 0.88))
     save(fig, th, "11_path_definitions.png")
 
 

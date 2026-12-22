@@ -3,7 +3,7 @@
     python experiments/export_paper_numbers.py [--results DIR]   (default experiments/results_v2)
 
 Every measured number in the paper is read from one results folder by this script; its results
-version is written into the macros (\ResultsVersion).
+version is written into the macro ResultsVersion.
 The only typed-in numbers are the published Table 6 values (labelled as published).
 """
 import json
@@ -52,9 +52,17 @@ m("StatImpTurns", f"{int(imp.n_turns)}")
 m("StatPlaTurns", f"{int(pla.n_turns)}")
 m("StatImpNodes", f"{int(imp.final_route_planning_nodes_expanded)}")          # final route only
 m("StatPlaNodes", f"{int(pla.final_route_planning_nodes_expanded)}")
-m("StatImpNodesTotal", f"{int(imp.total_nodes_expanded_including_greedy_evaluation)}")  # incl. greedy evaluation
-m("StatImpGreedyNodes", f"{int(imp.greedy_evaluation_nodes_expanded)}")
+m("StatImpNodesTotal", f"{imp.total_nodes_expanded_including_greedy_evaluation:.0f}")  # incl. greedy evaluation (mean)
+_st = pd.read_csv(RES / "static_benchmark_runs.csv")
+_tot = _st[_st.method == "improved"].total_nodes_expanded_including_greedy_evaluation
+m("StatImpNodesTotalMin", f"{_tot.min()}")
+m("StatImpNodesTotalMax", f"{_tot.max()}")
+m("StatImpGreedyNodes", f"{imp.greedy_evaluation_nodes_expanded:.0f}")
 m("StatImpSearchCalls", f"{int(imp.total_search_calls)}")
+_pr = pd.read_csv(RES / "improved_astar_properties.csv")       # check_improved_astar_properties.py
+m("HpSegViol", f"{int((_pr.admissibility_violations > 0).sum())}")
+m("HpMaxOver", f"{_pr.max_overestimate.max():.2f}")
+m("HpSegOptimal", f"{int((_pr.raw_path_excess_pct.abs() < 1e-9).sum())}")
 m("StatImpTime", f"{imp.planning_time_s_mean:.3f}")
 m("StatImpTimeSd", f"{imp.planning_time_s_std:.3f}")
 m("StatPlaTimeMs", f"{1000 * pla.planning_time_s_mean:.2f}")
@@ -161,7 +169,7 @@ t1 = r"""\begin{table}[t]
 \caption{Static Fig.~5 scenario: published Table~6 values vs.\ this reproduction}
 \label{tab:static}
 \centering\footnotesize
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{1.6pt}
 \begin{tabular}{lrrrr}
 \toprule
  & \multicolumn{2}{c}{Paper's method} & \multicolumn{2}{c}{Comparison} \\
@@ -170,14 +178,14 @@ Metric & Publ. & Mine & Publ.\ (Ref.~38) & Mine (plain A*) \\
 \midrule
 """ + \
     f"Path length & 79.015 & {imp.path_length:.3f} & 83.113 & {pla.path_length:.3f} \\\\\n" + \
-    f"Turning angle (deg) & 1311.276 & {imp.turning_angle_deg:.1f} & 3510 & {pla.turning_angle_deg:.1f} \\\\\n" + \
-    f"Nodes expanded, final route$^a$ & 207 & {int(imp.final_route_planning_nodes_expanded)} & 250 & {int(pla.final_route_planning_nodes_expanded)} \\\\\n" + \
-    f"Nodes incl.\\ greedy evaluation$^b$ & -- & {int(imp.total_nodes_expanded_including_greedy_evaluation)} & -- & {int(pla.total_nodes_expanded_including_greedy_evaluation)} \\\\\n" + \
+    f"Turning (deg) & 1311.276 & {imp.turning_angle_deg:.1f} & 3510 & {pla.turning_angle_deg:.1f} \\\\\n" + \
+    f"Nodes, final route$^a$ & 207 & {int(imp.final_route_planning_nodes_expanded)} & 250 & {int(pla.final_route_planning_nodes_expanded)} \\\\\n" + \
+    f"Nodes incl.\\ greedy eval.$^b$ & -- & {imp.total_nodes_expanded_including_greedy_evaluation:.0f} & -- & {pla.total_nodes_expanded_including_greedy_evaluation:.0f} \\\\\n" + \
     f"Planning time (s) & 1.686 & {imp.planning_time_s_mean:.3f} & 1.470 & {pla.planning_time_s_mean:.4f} \\\\\n" + \
     r"""\bottomrule
 \end{tabular}
 \\[2pt]\raggedright\scriptsize Publ.\ = published in~\cite{xiang2022}. Mine = measured by my code (planning time: mean of """ + \
-    f"{int(imp.repeats)}" + r""" repeats on my hardware, not comparable to the paper's). ``Mine (plain A*)'' is my own baseline, \emph{not} a re-implementation of Ref.~38. Path length and turning angle: waypoint polyline. $^a$Expansions of the final route search only (the quantity compared with Table~6). $^b$Plus every search made while the greedy step evaluated candidate orders; planning time includes this step.
+    f"{int(imp.repeats)}" + r""" repeats on my hardware, not comparable to the paper's). ``Mine (plain A*)'' is my own baseline, \emph{not} a re-implementation of Ref.~38. Path length and turning angle: waypoint polyline. $^a$Expansions of the final route search only (the quantity compared with Table~6). $^b$Plus every search made while the greedy step evaluated candidate orders (38 extra segment searches; mean of the repeats, range """ + f"{_tot.min()}--{_tot.max()}" + r""" because the greedy step draws its first target subset at random); planning time includes this step.
 \end{table}
 """
 (OUT / "table_static.tex").write_text(t1)
@@ -232,4 +240,4 @@ Obst. & Both & I only & P only & Neither & McNemar $p$ & $\Delta$len & $\Delta$t
 \end{table}
 """
 (OUT / "table_paired.tex").write_text(t3)
-print(f"wrote {len(macros)} macros and 3 tables to {OUT}")
+print(f"wrote {len(macros)} macros and 4 tables to {OUT}")
