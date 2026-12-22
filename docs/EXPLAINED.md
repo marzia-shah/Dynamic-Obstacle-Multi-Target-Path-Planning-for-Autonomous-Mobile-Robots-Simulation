@@ -26,15 +26,28 @@ Short explanations of every major part, in the order the program runs. File refe
   0 → 3 directions, < 4 → 5 directions, otherwise 8. Fewer directions = fewer nodes to check.
 * **Smoothing** (`smooth_path`): keep only the cells where the direction changes, then repeatedly delete the middle of
   three key points if the first can see the third. This is why the blue route has 11 turns instead of 32.
+* **Not optimal A\*.** The extra term o(n) can make H + o(n) larger than the true remaining cost (not admissible) and
+  breaks consistency; the search never reopens closed nodes; and 3/5 directions remove moves. So unlike plain A\*, no
+  shortest-path guarantee holds. `experiments/check_improved_astar_properties.py` measures this on the benchmark map:
+  all 5 segments have overestimating cells, yet the raw cell paths happened to be grid-optimal there. Smoothing then
+  gives an any-angle polyline that is not guaranteed to be the shortest either.
 
 ## 4. Target ordering — `greedy.py`
 * `greedy_order`: n = 4 targets, m = 2. Choose 2 targets at random, try both orders (start and goal fixed), keep the
   shorter route, then insert each remaining target at the position that gives the shortest route. On this map the
   answer is always T1 → T2 → T3 → T4.
 * `nearest_first_order` (my baseline): from where the robot is, go to the closest unvisited target.
+* **Node counts.** `plan_route` returns the expansions of the final route only (257 for improved, 264 for plain):
+  `final_route_planning_nodes_expanded`, the number compared with the paper. `greedy_order` plans a whole candidate
+  route for every order it tries (38 segment searches) and those expansions were not counted before. They are now
+  counted by `astar.SEARCH_STATS` (one update per search call, failed calls included) and reported as
+  `total_nodes_expanded_including_greedy_evaluation` (≈ 5284 on average). Planning time always included this step.
 
 ## 5. Metrics — `metrics.py`
-* Path length = Σ distances between consecutive waypoints (Eq. 3/15).
+* Path length = Σ distances between consecutive points (Eq. 3/15). It is applied to two different point lists:
+  the **waypoint polyline** (geometric, the paper's definition) and the **executed cell trajectory** (the cells the
+  robot actually moved through). Both are stored for every run (`path_length`/`waypoint_polyline_length` and
+  `executed_cell_length`); they are never mixed.
 * Turning angle: Eq. 14 gives the angle between the vectors to the previous and next node (180° = straight). The
   heading change is 180° minus that, summed over the path. A 45° grid step counts 45°.
 
@@ -57,6 +70,11 @@ Why swaps never happened: the robot only steps into a cell that is free at decis
 coming *out of* that cell. A test (`test_swap_collision_detected`) proves the detector works by making the planner blind.
 
 ## 8. Experiment — `experiments/run_experiments.py`
+Results are written to `experiments/results_v2/` (labelled v2 in `run_metadata.json` and a `results_version` column).
+The original v1 results stay in `experiments/results/`, and a frozen copy with SHA-256 manifest is in
+`experiments/baselines/v1/`; the runner refuses to write into either. `verify_saved_results.py` checks one folder's
+internal consistency (and re-simulates all runs with `--all`); `compare_with_baseline.py` compares v2 with v1.
+
 For k ∈ {3, 6, 10} and seeds 0–29: generate the trajectory once, run both methods on it, save one CSV row per run.
 Then assert: 180 rows, identical trajectories per pair, every success visited all 5 points, no run beyond 500 steps,
 no missing values. `src/analysis.py` computes completion with Wilson intervals, McNemar (paired completion) and
@@ -70,7 +88,12 @@ Wilcoxon signed-rank (paired length/turning).
   it takes ~5 more one-cell steps (time depends on Chebyshev, not Euclidean, distance), so it is exposed longer.
 * **How do you know the comparison is fair?** Obstacle motion is fixed by the seed before either robot moves, and the
   run table checks that both rows of each pair used the same trajectory.
-* **Is improved A\* really shorter in the dynamic runs?** On the smoothed waypoint line (the paper's definition), yes:
+* **Did the improved A\* cause the differences?** The study cannot say. The two methods differ in planner *and*
+  ordering, so it compares two combined approaches. Separating them would need planner-only and ordering-only runs,
+  which were not done. (On this map both orderings gave the same visiting order, but that is not a controlled design.)
+* **Is the improved A\* optimal?** No guarantee: its modified heuristic is not admissible or consistent, and it prunes
+  directions. Plain A\* is optimal on the grid. My results show how it performed on this map, nothing more general.
+* **Is the improved approach really shorter in the dynamic runs?** On the smoothed waypoint line (the paper's definition), yes:
   ≈ 4 units shorter. On the cells my grid robot actually steps through, no: each smoothed line at an arbitrary angle
   becomes a staircase of straight and diagonal cell moves, so it is ≈ 3 units longer and turns ≈ 1000° more. A robot
   that can follow the line continuously gets the benefit; a robot restricted to grid moves does not. I report both.

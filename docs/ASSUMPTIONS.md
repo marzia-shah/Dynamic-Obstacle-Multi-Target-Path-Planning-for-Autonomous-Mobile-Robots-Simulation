@@ -32,8 +32,10 @@ project, why, and how each could affect the reproduction. Items 1–12 come from
 | 17 | Obstacles may later walk onto a target or the goal | Realistic; the robot then waits |
 | 18 | Simultaneous update: robot decides on O_t, then robot and obstacles move to t+1 | One consistent convention for both methods |
 | 19 | Replanning trigger: next planned cell ∈ O_t, or no route (waiting). Planning uses the static map with O_t blocked | Proposal rule; never plans through an occupied cell |
-| 20 | Target order computed once on the static map; only the current segment is replanned | Keeps the comparison about the planners; re-ordering is future work |
+| 20 | Target order computed once on the static map; only the current segment is replanned | Re-ordering is future work. Planner and ordering still differ between the two methods, so the study compares two combined approaches (no ablation) |
 | 21 | Smoothed segments are executed along a Bresenham line (checked free, no corner cutting; fallbacks: dense rasterisation, then A*) | The robot occupies one cell per step |
-| 22 | Path length / turning angle measured on the executed waypoint polyline (start, waypoints reached, replanning cells) | Equals the static route with 0 obstacles (tested) |
+| 22 | Path length / turning angle measured on the executed waypoint polyline (start, waypoints reached, replanning cells); the executed cell trajectory (actual movement) is recorded separately | Polyline = the paper's geometric definition and equals the static route with 0 obstacles (tested); the cell trajectory is what the grid robot actually moves |
 | 23 | Collision ends the run; 500 time steps is the limit | Proposal: success requires no collision |
 | 24 | Length/turning averaged over successful runs (n reported); completion over all runs | Failed runs have incomplete paths |
+| 25 | Static "nodes expanded" = final-route searches only (as in v1); expansions of the greedy step's evaluation searches are reported separately and in a total | Keeps the v1/Table 6 comparison while making the cost of greedy ordering visible |
+| 26 | Improved A* (o(n) term, adaptive directions, no reopening) is used as published, without an optimality claim | Its heuristic is not admissible/consistent; see `experiments/check_improved_astar_properties.py` |

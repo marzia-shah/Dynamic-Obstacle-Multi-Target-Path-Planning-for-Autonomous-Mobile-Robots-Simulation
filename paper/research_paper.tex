@@ -29,10 +29,11 @@ scenario my implementation gives a path length of \StatImpLen{} against the publ
 (\StatLenDiffPct\,\%), and a \StatLenRed\,\% shorter path than my plain-A* baseline (published reduction 4.931\,\%).
 The absolute turning angle differs from the paper by about a factor of two; I show that the paper's turning-angle
 numbers cannot be explained by one consistent definition. In the dynamic extension, \NPairs{} paired scenarios
-(\NRuns{} runs) replay identical obstacle trajectories for the improved A*\,+\,Greedy method and for plain A* with
-nearest-first ordering. Measured on the smoothed waypoint line, the improved method was shorter (by about
-4~units) and turned about 1000\textdegree{} less in every scenario both methods completed; measured on the grid
-cells the robot actually steps through, the order reverses (about 3~units longer and 1000\textdegree{} more turning). Task completion, however, fell from \RateImpThree\,\% to
+(\NRuns{} runs) replay identical obstacle trajectories for two combined approaches: improved A*\,+\,Greedy ordering
+and plain A*\,+\,nearest-first ordering. Measured on the smoothed waypoint polyline, the improved approach's route was
+shorter (by about 4~units) and turned about 1000\textdegree{} less in every scenario both completed; measured on the grid
+cells the robot actually moves through, the order reverses (about 3~units longer and 1000\textdegree{} more turning).
+Because planner and ordering differ together, the study does not attribute these differences to either component. Task completion, however, fell from \RateImpThree\,\% to
 \RateImpTen\,\% for the improved method and from \RatePlaThree\,\% to \RatePlaTen\,\% for plain A* as obstacles
 increased from 3 to 10, almost entirely through collisions; the difference between methods at 10 obstacles is not
 statistically significant (exact McNemar $p=\McNTen$). The smoother route needs about five more one-cell time steps,
@@ -111,6 +112,16 @@ consecutive key points is removed whenever the first and third see each other wi
 The paper's text says ``$k_1=k_2$ $\Rightarrow$ inflection point'', which I treat as a typo for $k_1\neq k_2$, and its
 condition $d\le D$ (Eqs.~12--13) always holds by the triangle inequality, so only the visibility test matters.
 
+\textbf{No optimality guarantee.} Plain A* with the Euclidean heuristic is optimal on the 8-connected grid. The
+improved planner is not standard optimal A*: $H+o(n)$ is neither admissible nor consistent ($\beta I(n)>0$ whenever an
+obstacle lies on the line to the target, and $-\alpha C(n)>0$ whenever a node is farther from the target than the
+segment start), closed nodes are never reopened, and the 3/5-direction rule searches a subgraph of the grid. On the
+benchmark map \HpSegViol{} of the five segments contain cells where $H+o$ overestimates the true remaining cost (up to
+\HpMaxOver{} units) and moves that violate consistency; the raw improved cell paths nevertheless had the optimal grid
+cost on \HpSegOptimal{} of the five segments. That is an empirical observation for this map, not a guarantee, and smoothing yields an any-angle
+polyline that is not guaranteed to be the shortest one either. All results below describe performance under the
+tested conditions.
+
 \textbf{Greedy ordering.} With $n=4$ targets and $m=n/2$, $n-m$ randomly chosen targets are fully permuted and the
 shortest smoothed route is kept; the other $m$ are then inserted one at a time at their best position. The cost is the
 route length (Eq.~15 of the paper); the text also mentions ``shortest planning time'', which I did not use because
@@ -120,11 +131,19 @@ wall-clock time is noisy.
 Traditional A* ($F=G+H$, all 8 directions, no smoothing), with targets ordered by repeatedly choosing the nearest
 unvisited target (Euclidean) from the current position. On this map both orderings return $T_1\!\to\!T_2\!\to\!T_3\!\to\!T_4$.
 
+\textbf{Scope of the comparison.} The two methods differ in the planner (evaluation function, directions, smoothing)
+\emph{and} in the ordering rule, so the study compares two combined approaches. No planner-only or ordering-only
+variant was run, so the design cannot separate the contribution of the improved A* from that of greedy ordering. In
+every run both approaches visited the targets in the same order, but that is a property of this map, not a control.
+
 \subsection{Metrics}
-\emph{Path length} is the Euclidean length of the polyline the robot follows. \emph{Total turning angle} is the
+\emph{Path length} is the Euclidean length of the waypoint polyline (the paper's Eq.~15). \emph{Total turning angle} is the
 sum of heading changes $180^\circ-\theta_n$ at the path nodes, where $\theta_n$ is the interior angle of Eq.~14 of the
-paper (a straight continuation has $\theta_n=180^\circ$ and contributes nothing). \emph{Nodes} are expansions summed
-over segments. \emph{Planning time} is wall-clock time of ordering plus planning.
+paper (a straight continuation has $\theta_n=180^\circ$ and contributes nothing). \emph{Nodes, final route} are the
+expansions of the final route's segment searches (the quantity compared with Table~6). The greedy step also plans a
+full candidate route for every order it evaluates (38 segment searches); \emph{nodes including greedy evaluation} adds
+those, counted once per search call, failed calls included. \emph{Planning time} is wall-clock time of ordering plus
+planning, so it corresponds to the second count.
 
 \subsection{Dynamic extension}
 \textbf{Obstacles.} $k\in\{3,6,10\}$ obstacles spawn on random free cells, away from the start (Chebyshev radius 2)
@@ -141,13 +160,12 @@ obstacle cells $O_t$; if it has no route or its next planned cell is in $O_t$, i
 $O_t$ marked as blocked (each method with its own planner, so the improved method replans with improved A* and
 smoothing). If no route exists it waits in place. The robot then moves one cell while all obstacles move to
 $O_{t+1}$. Smoothed segments are executed cell by cell along a Bresenham line that is checked to be free and
-corner-free. Length and turning angle are measured on the executed waypoint polyline: the start, every waypoint
-reached and every cell where the robot replanned. With no obstacles this reproduces the static route exactly
-(verified by a test). Because the robot occupies one cell per step, I also report, as a separately labelled
-\emph{supplementary} metric, the length and turning angle of the \emph{executed cell trajectory} (cell centres in
-time order, waits removed). For plain A* the two definitions coincide; for the improved method the cell trajectory is
-a staircase along each smoothed line. The supplementary values were computed from the saved robot trajectories, without
-re-running any experiment.
+corner-free. Two path representations are recorded for every run and never mixed. The \emph{executed waypoint
+polyline} (the start, every waypoint reached and every cell where the robot replanned) is the paper's geometric
+definition; with no obstacles it reproduces the static route exactly (verified by a test). It is not the distance the
+robot moves. The \emph{executed cell trajectory} (cell centres in time order, waits removed) is the movement the robot
+actually performs. For plain A* the two coincide; for the improved method the cell trajectory is a staircase along each
+smoothed line, so smoothing can shorten the geometric route while rasterised execution adds movement and turns.
 
 \textbf{Collisions and termination.} A collision is a same-cell overlap after the move, or a swap (robot
 $A\!\to\!B$ while an obstacle moves $B\!\to\!A$). A collision ends the run as a failure, and so does reaching 500
@@ -158,11 +176,18 @@ steps. A run succeeds only if all four targets are visited in order and the goal
 with the exact McNemar test. Length, turning angle and steps are averaged over successful runs ($n$ reported) and
 compared on seeds where both methods succeeded with the Wilcoxon signed-rank test. Pairing is verified
 independently: every saved trajectory regenerates from its seed with an identical SHA-256 digest that matches the stored
-obstacle frames.
+obstacle frames and the frames each run actually read.
 
-\textbf{Software.} Python \PyVer{}, NumPy, SciPy, Matplotlib; 50 pytest tests cover path validity (including optimality against an independent Dijkstra reference), start/goal validation, target visiting,
-ordering, obstacle movement rules, same-cell and swap collisions, replanning, reproducibility, completion detection,
-the step limit and the metrics. Experiments ran on an \CPU{}; all \NRuns{} dynamic runs took \ExecTotal\,s in total.
+\textbf{Result versions.} The numbers in this paper are from results version \ResultsVersion{}, a fresh run of the
+corrected code. A frozen copy of the first run (v1) is kept with a SHA-256 manifest. Re-simulating all 180 runs
+reproduces every saved value, and a run-by-run comparison with v1 finds no difference in any outcome or metric; only
+wall-clock timings differ between the runs.
+
+\textbf{Software.} Python \PyVer{} with pinned NumPy 2.5.3, pandas 3.0.5, SciPy 1.18.1 and Matplotlib 3.11.2; 62 pytest
+tests cover path validity (plain A* optimality against an independent Dijkstra reference), start/goal validation, target
+visiting, ordering, obstacle movement rules, same-cell and swap collisions, replanning, reproducibility, completion
+detection, the step limit, both path representations, node-expansion accounting, a counterexample to admissibility of
+the modified heuristic, and the result-version checks. Experiments ran on an \CPU{}; all \NRuns{} dynamic runs took \ExecTotal\,s in total.
 
 \section{Experiments and Results}
 \subsection{Static reproduction (Fig.~5 / Table~6)}
@@ -195,8 +220,10 @@ points, more than the maximum of $18\times135^\circ=2430^\circ$ under either sin
 plain geometric definition and do not rescale my numbers. For plain A* the angle also depends on how ties between
 equally short staircases are broken.
 
-\textbf{Nodes and time.} Node counts (\StatImpNodes/\StatPlaNodes{} vs.\ 207/250) depend on an undefined counting
-rule. My improved planner takes \StatImpTime\,s ($\pm$\StatImpTimeSd) and my baseline \StatPlaTimeMs\,ms; the
+\textbf{Nodes and time.} Final-route node counts (\StatImpNodes/\StatPlaNodes{} vs.\ 207/250) depend on an undefined
+counting rule. Including the greedy step's evaluation searches, the improved approach expands \StatImpNodesTotal{}
+nodes on average (\StatImpNodesTotalMin--\StatImpNodesTotalMax, depending on the random first subset), about twenty
+times the final-route count, while nearest-first adds none. My improved planner takes \StatImpTime\,s ($\pm$\StatImpTimeSd) and my baseline \StatPlaTimeMs\,ms; the
 original, unvectorised notebook took about 1.3\,s on the same machine. These times are not comparable with the
 paper's (different hardware, language and code, and Ref.~38 is a different method).
 
@@ -223,7 +250,7 @@ recent trails, and replanning events ($\times$).}
 \centering
 \includegraphics[width=\columnwidth]{06_path_length.png}\\[2pt]
 \includegraphics[width=\columnwidth]{07_turning_angle.png}
-\caption{Path length (top) and total turning angle (bottom) of successful runs, measured on the waypoint line (primary metric; see Table~\ref{tab:cells} for the cell trajectory); dotted lines: static routes.}
+\caption{Path length (top) and total turning angle (bottom) of successful runs, measured on the waypoint polyline (geometric; see Table~\ref{tab:cells} for the executed cell trajectory); dotted lines: static routes.}
 \label{fig:metrics}
 \end{figure}
 
@@ -236,14 +263,14 @@ missing values. Fig.~\ref{fig:snap} shows an example run.
 \textbf{Path length and turning angle.} Moving obstacles changed the route geometry only slightly: mean length rose
 from \StatImpLen{} (static) to \LenImpTen{} at 10 obstacles for the improved method and from \StatPlaLen{} to
 \LenPlaTen{} for plain A* (Fig.~\ref{fig:metrics}). In every pair where both methods succeeded (\BothThree, \BothSix{}
-and \BothTen{} pairs), the improved method was shorter and turned less; the mean paired differences were about
+and \BothTen{} pairs), the improved approach's waypoint polyline was shorter and turned less; the mean paired differences were about
 $\LenDiffThree$, $\LenDiffSix$ and $\LenDiffTen$ length units and $\TurnDiffThree$, $\TurnDiffSix$ and
 $\TurnDiffTen$\textdegree{} (Wilcoxon $p\le\LenPTen$; Table~\ref{tab:paired}).
 
 \input{generated/table_cells.tex}
 
-\textbf{Two path definitions.} Table~\ref{tab:cells} shows that the advantage depends on the definition. On the cells
-the grid robot actually occupies, the improved method's route is \CtlImpCellLen{} long even without obstacles (plain:
+\textbf{Two path representations.} Table~\ref{tab:cells} shows that the geometric advantage does not carry over to
+the movement actually performed. On the cells the grid robot actually occupies, the improved method's route is \CtlImpCellLen{} long even without obstacles (plain:
 \CtlPlaCellLen), and in the paired runs it was longer by \CellLenDiffThree, \CellLenDiffSix{} and \CellLenDiffTen{}
 units (never shorter; equal in one pair) and turned about 1000\textdegree{} more (Wilcoxon $p\le\CellLenPTen$). The
 smoothed lines are at arbitrary angles, and a line that is not at 0\textdegree{} or 45\textdegree{} becomes a staircase of
@@ -266,7 +293,7 @@ right. Turning angle, node count and planning time differ because the paper leav
 rule and the implementation unspecified, and the published turning angles are not internally consistent. The
 comparison column of Table~6 belongs to a different method (Ref.~38) than my baseline.
 
-\textbf{What moving obstacles do.} Measured on the smoothed waypoint line, the improved method's advantage
+\textbf{What moving obstacles do.} Measured on the smoothed waypoint polyline, the improved approach's geometric advantage
 survives moving obstacles almost unchanged (about 4 units shorter and 1000\textdegree{} less turning). Measured on the
 cells a one-cell-per-step robot actually traverses, the advantage disappears and reverses. Which reading applies depends
 on the robot: a vehicle that tracks the smoothed line continuously benefits from smoothing, whereas a robot restricted
@@ -278,7 +305,11 @@ the Euclidean length: in paired runs the smoothed route needed about \StepDiffTe
 obstacles (\StepDiffThree{} and \StepDiffSix{} at 3 and 6), and 79 vs.\ 74 steps with no obstacles, so it is exposed to moving obstacles for longer, and it cuts across aisles
 diagonally rather than following them. This is a plausible, but untested, reason for the lower completion at 10 obstacles.
 
-\textbf{Limitations.} One map and one target set; a single random-walk obstacle model that ignores the robot;
+\textbf{What the design can and cannot show.} The comparison is between two combined approaches. It shows how they
+behave relative to each other under the tested conditions, but it cannot say how much of any difference is due to the
+improved A* and how much to greedy ordering, and the improved planner's routes carry no optimality guarantee.
+
+\textbf{Limitations.} No ablation of planner and ordering; one map and one target set; a single random-walk obstacle model that ignores the robot;
 obstacles may stand on a target; a fixed target order; diagonal crossings without a shared cell are not counted as
 collisions; 30 seeds per condition give wide confidence intervals for completion; timings come from one machine.
 
@@ -287,8 +318,8 @@ time-aware planners such as SIPP~\cite{phillips2011sipp} or velocity-obstacle av
 remaining targets after a blockage, and test more seeds and maps.
 
 \textbf{Conclusion.} I reproduced the benchmark's multi-target path length closely and documented why its turning
-angles cannot be matched. Under 3--10 randomly moving obstacles, improved A*\,+\,Greedy keeps shorter, smoother
-\emph{waypoint} routes, but on the grid cells the robot actually traverses it is longer and turns more; completion drops
+angles cannot be matched. Under 3--10 randomly moving obstacles, the improved A*\,+\,Greedy approach keeps shorter,
+smoother \emph{waypoint polylines}, but on the grid cells the robot actually traverses it moves farther and turns more; completion drops
 for both methods because of collisions, and the extra smoothness does not make the robot safer. Code, data, figures and tests: \repo.
 
 \section*{AI Assistance Disclosure}

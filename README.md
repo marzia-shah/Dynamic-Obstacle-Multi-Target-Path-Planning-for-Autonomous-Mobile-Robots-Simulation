@@ -33,6 +33,21 @@ task-completion rate of the improved A\*–Greedy method compared with plain A\*
 
 The paper's own comparator (its Ref. 38, Wang et al. 2020) is **cited, not re-implemented**.
 
+**What this comparison can and cannot show.** The two methods differ in *both* the path planner (evaluation function,
+directions, smoothing) *and* the target-ordering rule. The study therefore compares **two combined planning
+approaches**. It does not isolate how much of any difference comes from the improved A\* and how much from greedy
+ordering; no planner-only or ordering-only variant was run. On the benchmark map both orderings happen to produce the
+same visiting order (T1 → T2 → T3 → T4), so in these runs the measured differences come from the planning and
+execution, but this is an observation about this map, not a design that separates the two components.
+
+**Optimality.** Plain A\* with the Euclidean heuristic is optimal on the 8-connected grid. The improved A\* is **not
+standard optimal A\***: the extra term o(n) makes H + o(n) neither admissible nor consistent (on the benchmark map,
+all 5 segments contain cells where it overestimates the true remaining cost; `experiments/check_improved_astar_properties.py`),
+the adaptive 3/5-direction rule removes moves, and closed nodes are never reopened. Smoothing then produces an
+any-angle polyline, which is not guaranteed to be the shortest one. On these 5 benchmark segments the raw improved cell
+paths happened to have the optimal grid cost, but that is an empirical result for this map, not a guarantee. All results
+here describe performance under the tested conditions.
+
 ## Static reproduction (Fig. 5 / Table 6)
 Start (1,1) → T1 (13,13) → T2 (21,24) → T3 (30,27) → T4 (37,40) → goal (47,47), 50 × 50 map.
 
@@ -40,13 +55,20 @@ Start (1,1) → T1 (13,13) → T2 (21,24) → T3 (30,27) → T4 (37,40) → goal
 |---|---:|---:|---:|---:|
 | Path length | 79.015 | **78.989** (−0.03 %) | 83.113 | **83.113** |
 | Total turning angle (°) | 1311.276 | **654.7** | 3510 | **1665.0** |
-| Nodes expanded | 207 | **257** | 250 | **264** |
-| Planning time (s) | 1.686 | **0.262** ± 0.016 (30 repeats) | 1.470 | **0.0014** |
+| Nodes expanded, final route¹ | 207 | **257** | 250 | **264** |
+| Nodes expanded incl. greedy evaluation² | – | **5284** (mean; 4933–5518) | – | **264** |
+| Planning time (s)³ | 1.686 | **0.260** ± 0.017 (30 repeats) | 1.470 | **0.0015** |
+
+¹ `final_route_planning_nodes_expanded`: the final route's searches only (5 segments). This is the number compared with
+Table 6 and the one reported since v1. ² `total_nodes_expanded_including_greedy_evaluation`: plus the 38 segment searches
+the greedy step makes while it evaluates candidate orders (they vary with the random first target subset). Nearest-first
+makes no search. ³ Planning time includes the ordering step for both methods, so it matches definition ², not ¹.
+Path length and turning angle here are of the waypoint polyline.
 
 * Path length reproduces closely; the length reduction vs. the baseline is **4.96 %** (published 4.931 %).
 * Turning angle is about half the published value, but the relative reduction agrees (**60.7 %** vs 62.6 %). The paper
   never defines the metric, and its Table 3 cannot be explained by any single definition (analysis in the static notebook §4).
-* Times are from my machine (Intel Xeon 2.30 GHz, Python 3.13; `experiments/results/environment.json`), not the paper's i7-7700.
+* Times are from my machine (Intel Xeon 2.30 GHz, Python 3.13; `experiments/results_v2/environment.json`), not the paper's i7-7700.
 
 <p align="center"><img src="figures/02_static_paths.png" width="820"></p>
 
@@ -58,39 +80,66 @@ Start (1,1) → T1 (13,13) → T2 (21,24) → T3 (30,27) → T4 (37,40) → goal
 * **Fair pairing:** obstacle trajectories are generated from the seed **before** the robot moves and ignore the robot,
   so both algorithms face exactly the same obstacle motion. 3 obstacle counts × 30 seeds = **90 paired scenarios, 180 runs**.
 
-### Metrics
-* **Path length / turning angle (primary):** of the executed waypoint polyline (start, waypoints reached, replanning
-  cells); averaged over **successful runs only** (n shown).
-* **Executed cell trajectory (supplementary):** length / turning of the cells the robot occupied, one per step
-  (`experiments/results/v1_supplementary_executed_metrics.csv`, computed from the saved trajectories by
-  `experiments/compute_executed_metrics.py`).
+### Metrics: two path representations, never mixed
+* **Waypoint polyline (geometric; the paper's definition):** start, every waypoint reached and every replanning cell,
+  joined by straight lines. CSV: `path_length` / `turning_angle` (also written as `waypoint_polyline_length` /
+  `waypoint_polyline_turning_deg`). This is a geometric length, **not** the distance the grid robot moves.
+* **Executed cell trajectory (actual movement):** the cells the robot occupied, one per time step, centre to centre.
+  CSV: `executed_cell_length` / `executed_cell_turning_deg`, recorded by the simulator for every run and cross-checked
+  from the saved trajectories by `experiments/compute_executed_metrics.py`.
+* For plain A\* both are identical (its waypoints are its cells). The improved robot follows each smoothed line cell by
+  cell, so its executed trajectory is a staircase: smoothing shortens the *geometric* route, but rasterised execution
+  adds movement and heading changes. Both are averaged over **successful runs only** (n shown).
 * **Task-completion rate:** successes / **all** 30 runs (failures included), 95 % Wilson interval.
 * **Replanning time:** wall-clock time per replanning call. Also recorded: collisions, replans, waits, steps, execution time.
 
-### Results (from `experiments/results/dynamic_summary.csv`)
-| Obstacles | Method | Completed | Collisions | 500-step fails | Path length | Turning (°) | Replans/run | ms/replan |
-|---:|---|---:|---:|---:|---:|---:|---:|---:|
-| 3 | Improved | 25/30 (83.3 %) | 5 | 0 | 79.11 ± 0.34 | 673 ± 46 | 0.17 | 1.52 |
-| 3 | Plain | 24/30 (80.0 %) | 6 | 0 | 83.45 ± 0.87 | 1710 ± 103 | 0.27 | 0.13 |
-| 6 | Improved | 24/30 (80.0 %) | 6 | 0 | 79.23 ± 0.55 | 672 ± 36 | 0.27 | 1.33 |
-| 6 | Plain | 24/30 (80.0 %) | 6 | 0 | 83.24 ± 0.38 | 1669 ± 44 | 0.17 | 0.22 |
-| 10 | Improved | 16/30 (53.3 %) | 14 | 0 | 79.32 ± 0.61 | 699 ± 94 | 0.73 | 1.28 |
-| 10 | Plain | 21/30 (70.0 %) | 9 | 0 | 83.51 ± 0.73 | 1695 ± 111 | 0.63 | 0.16 |
+### Results (v2, from `experiments/results_v2/dynamic_summary.csv`)
+| Obstacles | Method | Completed | Collisions | 500-step fails | Length, waypoint polyline | Length, executed cells | Turning (°), polyline | Turning (°), executed cells | Replans/run | ms/replan |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 3 | Improved | 25/30 (83.3 %) | 5 | 0 | 79.11 ± 0.34 | 86.35 ± 1.24 | 673 ± 46 | 2704 ± 196 | 0.17 | 1.29 |
+| 3 | Plain | 24/30 (80.0 %) | 6 | 0 | 83.45 ± 0.87 | 83.45 ± 0.87 | 1710 ± 103 | 1710 ± 103 | 0.27 | 0.13 |
+| 6 | Improved | 24/30 (80.0 %) | 6 | 0 | 79.23 ± 0.55 | 86.39 ± 0.76 | 672 ± 36 | 2708 ± 162 | 0.27 | 1.20 |
+| 6 | Plain | 24/30 (80.0 %) | 6 | 0 | 83.24 ± 0.38 | 83.24 ± 0.38 | 1669 ± 44 | 1669 ± 44 | 0.17 | 0.17 |
+| 10 | Improved | 16/30 (53.3 %) | 14 | 0 | 79.32 ± 0.61 | 86.20 ± 1.00 | 699 ± 94 | 2661 ± 236 | 0.73 | 1.33 |
+| 10 | Plain | 21/30 (70.0 %) | 9 | 0 | 83.51 ± 0.73 | 83.51 ± 0.73 | 1695 ± 111 | 1695 ± 111 | 0.63 | 0.18 |
 
-**Answer to the research question**
-* **Path length and turning angle depend on how you measure them** (both reported, clearly labelled):
-  * *Waypoint line (primary, the paper's definition):* in every seed where both robots finished, improved A\* + Greedy
-    was shorter (≈ 4 units) and turned less (≈ 1000°); paired Wilcoxon p < 0.001 at each obstacle count.
-  * *Cells the grid robot actually steps through (supplementary):* the smoothed lines become cell staircases, so the
-    improved robot is **≈ 3 units longer and turns ≈ 1000° more** (never shorter: longer in 61 of 62 pairs, equal in 1).
-    Even with no obstacles: 86.04 vs 83.11. Plain A\*'s two definitions are identical.
-  * Moving obstacles add < 0.5 units on average for either method under either definition.
+Every outcome and metric value is identical to the frozen v1 baseline; only the wall-clock columns (ms/replan,
+planning time) differ between runs (see *Result versions and verification*).
+
+**Answer to the research question** (a comparison of the two combined approaches, under the tested conditions)
+* **Path length and turning angle depend on which representation is measured** (both reported, clearly labelled):
+  * *Waypoint polyline (geometric, the paper's definition):* in every seed where both robots finished, the improved
+    A\* + Greedy approach had the shorter polyline (≈ 4 units) with ≈ 1000° less turning; paired Wilcoxon p < 0.001 at
+    each obstacle count.
+  * *Executed cell trajectory (the movement the robot actually performs):* the smoothed lines become cell staircases,
+    so the improved robot **moved ≈ 3 units more and turned ≈ 1000° more** (never less: longer in 61 of 62 pairs,
+    equal in 1). Even with no obstacles: 86.04 vs 83.11, and 2655° vs 1665°. The improved approach therefore does
+    **not** reduce actual executed movement or executed turning in this grid simulation.
+  * Moving obstacles add < 0.5 units on average for either method under either representation.
 * **Task completion:** falls for both methods as obstacles increase, entirely through collisions. At 10 obstacles the
   improved method completed 16/30 vs 21/30, but the paired exact McNemar test is **not significant (p = 0.125)**.
 * **Why the smoother route is not safer:** in a one-cell-per-step world travel time depends on Chebyshev, not Euclidean,
   distance; the smoothed route needs ≈ 5 more steps, so it is exposed to moving obstacles for longer (a plausible,
   untested explanation). Both robots are purely reactive, so an obstacle stepping into the next cell cannot be avoided.
-* **Replanning cost:** ≈ 1.3–1.5 ms per event (improved) vs ≈ 0.1–0.2 ms (plain): about 10× more, but negligible.
+* **Replanning cost:** ≈ 1.2–1.3 ms per event (improved) vs ≈ 0.1–0.2 ms (plain) in v2 (v1: 1.3–1.5 ms vs 0.1–0.2 ms):
+  about 10× more, but negligible. Timings vary between runs and machines.
+* **No causal attribution:** because planner and ordering differ together, none of these differences can be attributed
+  to the improved A\* alone (or to greedy ordering alone).
+
+## Result versions and verification
+| Folder | What it is | Written by |
+|---|---|---|
+| `experiments/results/` | **v1**, the original run of 2026-12-19, kept unchanged (byte-identical to branch `backup-v1-results-2026-12-19`) | nothing any more |
+| `experiments/baselines/v1/` | **frozen v1 baseline**: copies of the v1 CSVs + `MANIFEST.json` with SHA-256 per file | nothing (read-only) |
+| `experiments/results_v2/` | **v2**, fresh run with the corrected code; `run_metadata.json` and a `results_version` column label it | `run_experiments.py` |
+
+Three separate checks, never mixed:
+1. **Fresh experiment execution** – `run_experiments.py` (refuses to write into the v1 folders).
+2. **Saved-result consistency** – `verify_saved_results.py --all`: run-table integrity, pairing digests, traces vs CSV
+   metrics, and re-simulation of all 180 runs with the current code (0 differing values).
+3. **Historical baseline regression** – `compare_with_baseline.py`: checks the baseline's SHA-256 manifest, then
+   compares v2 with v1 run by run (`results_v2/baseline_comparison_v1.csv`): 0 differences in every deterministic
+   column; only wall-clock timings differ.
 
 | | |
 |---|---|
@@ -104,31 +153,40 @@ improved wins, plain wins, both succeed).
 ## How to run
 **One notebook for everything:** [`notebooks/full_project_colab.ipynb`](notebooks/full_project_colab.ipynb) is fully self-contained (it writes every source file itself, so it needs no clone). Upload it to Colab and choose *Runtime → Run all* (≈ 2 minutes): tests, static reproduction, all 180 dynamic runs, tables, figures and GIFs.
 
-**Google Colab:** click a badge above and *Runtime → Run all*. The first cell clones this repository; the dynamic
-notebook re-runs the whole study (≈ 1 minute) and the tests.
+**Google Colab (older split notebooks):** the badges above open the static and dynamic notebooks from v1; they clone the
+repository and use the v1 folder layout. The single notebook above is the current version.
 
 **Locally**
 ```bash
 git clone https://github.com/marzia-shah/Dynamic-Obstacle-Multi-Target-Path-Planning-for-Autonomous-Mobile-Robots-Simulation.git
 cd Dynamic-Obstacle-Multi-Target-Path-Planning-for-Autonomous-Mobile-Robots-Simulation
-pip install -r requirements.txt
-python -m pytest -q                          # 30 tests
-python experiments/run_experiments.py        # static benchmark + 180 dynamic runs -> experiments/results/
-python experiments/make_figures.py           # figures/ and figures/slides/ from the saved CSVs
-python experiments/export_paper_numbers.py   # paper/generated/*.tex from the saved CSVs
+pip install -r requirements.txt                 # pinned, tested versions (full lock: requirements-lock.txt)
+python -m pytest -q                             # 62 tests
+python experiments/run_experiments.py           # static benchmark + 180 dynamic runs -> experiments/results_v2/
+python experiments/verify_saved_results.py --all    # saved-result consistency + full re-simulation
+python experiments/compare_with_baseline.py         # regression against the frozen v1 baseline
+python experiments/compute_executed_metrics.py      # executed-cell metrics from the saved trajectories
+python experiments/check_improved_astar_properties.py  # admissibility / consistency of the modified heuristic
+python experiments/make_figures.py              # figures/ and figures/slides/ from the saved CSVs
+python experiments/export_paper_numbers.py      # paper/generated/*.tex from the saved CSVs
 cd paper && pdflatex research_paper && bibtex research_paper && pdflatex research_paper && pdflatex research_paper
 ```
-`python experiments/run_experiments.py --quick` runs 3 seeds per condition into `results/quick_test/` (smoke test only).
-Outcomes are fully determined by the seeds; only wall-clock timings change between runs.
+`python experiments/run_experiments.py --quick` runs 3 seeds per condition into `results_v2/quick_test/` (smoke test only,
+labelled `v2-quick-test`). Outcomes are fully determined by the seeds; only wall-clock timings change between runs.
+
+**Tested environment:** Python 3.13.18, Linux x86_64, numpy 2.5.3, pandas 3.0.5, scipy 1.18.1, matplotlib 3.11.2,
+pillow 13.0.0, pytest 9.1.1 (`requirements.txt`; every transitive package in `requirements-lock.txt`). The 62 tests and
+the full pipeline were run in a fresh virtual environment built only from these pins.
 
 ## Repository structure
 ```
-├── README.md · PROPOSAL.md · requirements.txt
+├── README.md · PROPOSAL.md · requirements.txt · requirements-lock.txt · requirements-dev.txt
 ├── notebooks/
 │   ├── original/                         # my original notebook, unchanged + an executed copy
-│   ├── static_simulation.ipynb           # Part 1: reproduction + Table 6 + turning-angle analysis
-│   ├── dynamic_obstacle_experiments.ipynb# Part 2: extension, full study, results
-│   └── build_notebooks.py
+│   ├── full_project_colab.ipynb          # CURRENT: one self-contained notebook, whole project
+│   ├── static_simulation.ipynb           # v1 split notebook: reproduction + Table 6 (historical)
+│   ├── dynamic_obstacle_experiments.ipynb# v1 split notebook: extension (historical)
+│   └── build_full_notebook.py · build_notebooks.py
 ├── src/
 │   ├── environment.py      # map, coordinates, line-of-sight
 │   ├── astar.py            # A* search core + plain A*
@@ -137,18 +195,24 @@ Outcomes are fully determined by the seeds; only wall-clock timings change betwe
 │   ├── metrics.py          # path length, turning angle
 │   ├── dynamic_obstacles.py# seeded obstacle trajectories
 │   ├── robot_simulation.py # robot loop, replanning, collisions, step limit
-│   └── analysis.py         # summaries, Wilson CI, McNemar, Wilcoxon
+│   ├── analysis.py         # summaries, Wilson CI, McNemar, Wilcoxon
+│   └── results_io.py       # result folders, version labels, baseline manifest check
 ├── experiments/
-│   ├── run_experiments.py · make_figures.py · export_paper_numbers.py
-│   └── results/            # raw CSV (180 runs), summaries, paired tests, environment.json
+│   ├── run_experiments.py · verify_saved_results.py · compare_with_baseline.py
+│   ├── compute_executed_metrics.py · check_improved_astar_properties.py
+│   ├── make_figures.py · export_paper_numbers.py
+│   ├── results/            # v1 results (original, unchanged)
+│   ├── baselines/v1/       # frozen v1 baseline + SHA-256 manifest
+│   └── results_v2/         # v2 results (current): raw CSV, summaries, paired tests, checks, metadata
 ├── figures/                # paper figures; figures/slides/ = dark versions + GIFs
 ├── paper/                  # research_paper.tex / .pdf, references.bib, generated tables
-├── docs/                   # ASSUMPTIONS.md, EXPLAINED.md (code walkthrough), AUDIT.md
+├── docs/                   # ASSUMPTIONS.md, EXPLAINED.md, AUDIT.md, REVIEW_FIXES_1.md, FINAL_CORRECTIONS.md
 └── tests/                  # pytest suite
 ```
 
 ## Limitations
-One map and target set; obstacles ignore the robot; fixed target order; reactive robot with no prediction; diagonal
+Planner and ordering are compared only as combined approaches (no ablation); the improved A\* carries no optimality
+guarantee; one map and target set; obstacles ignore the robot; fixed target order; reactive robot with no prediction; diagonal
 crossings without a shared cell are not counted as collisions; 30 seeds give wide intervals for completion; timings from
 one machine; several paper details had to be interpreted (`docs/ASSUMPTIONS.md`).
 
