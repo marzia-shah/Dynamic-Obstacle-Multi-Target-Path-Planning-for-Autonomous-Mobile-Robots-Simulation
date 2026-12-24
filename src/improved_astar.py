@@ -40,7 +40,7 @@ from typing import List, Tuple
 import numpy as np
 
 from .astar import NoPathError, astar, search
-from .environment import DIRECTIONS, Cell, Point, cells_on_line, dist, is_free, line_is_free
+from .environment import DIRECTIONS, Cell, cells_on_line, dist, is_free, line_is_free
 
 # Counts how often direction pruning blocked the search and the planner fell back
 # to 8 directions (assumption 12). Never triggered on the static map.

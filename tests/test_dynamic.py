@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from src.dynamic_obstacles import ObstacleTrajectory, generate_trajectory, step_obstacles
-from src.environment import DIRECTIONS, GOAL, START, TARGETS, build_map, can_move
+from src.environment import GOAL, START, TARGETS, build_map, can_move
 from src.greedy import IMPROVED, PLAIN, plan_route
 from src.metrics import path_length, total_turning_angle
 from src.robot_simulation import bresenham, simulate, waypoints_to_cells

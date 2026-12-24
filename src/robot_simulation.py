@@ -41,7 +41,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
-from typing import List, Optional, Sequence, Tuple
+from typing import List, Sequence
 
 import numpy as np
 
@@ -255,7 +255,7 @@ def simulate(grid: np.ndarray, method: str, order: Sequence[Cell], traj: Obstacl
         elif nxt != pos and any(o_t == nxt and o_n == pos
                                 for o_t, o_n in zip(obstacles_now, obstacles_next)):
             collision = "swap"
-        prev, pos = pos, nxt
+        pos = nxt
         res.robot_cells.append(pos)
         res.min_obstacle_distance = min(
             res.min_obstacle_distance,
