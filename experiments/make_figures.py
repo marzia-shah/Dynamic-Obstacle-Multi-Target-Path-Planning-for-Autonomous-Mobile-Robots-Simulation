@@ -459,7 +459,6 @@ def make_gif(ex, n_obs, seed, th, fname):
     fig.tight_layout(rect=(0, 0, 1, 0.94))
 
     def update(t):
-        o = np.array(obs[min(t, len(obs) - 1)])
         for m in ("improved", "plain"):
             c = cells[m]
             tt = min(t, len(c) - 1)
