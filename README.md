@@ -7,7 +7,7 @@ and an extension to warehouses with **3, 6 and 10 randomly moving obstacles**.
 
 **Run the whole project in Google Colab:** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/marzia-shah/Dynamic-Obstacle-Multi-Target-Path-Planning-for-Autonomous-Mobile-Robots-Simulation/blob/main/notebooks/full_project_colab.ipynb)
 (then *Runtime → Run all*, about 2–3 minutes). Notebook: [`notebooks/full_project_colab.ipynb`](notebooks/full_project_colab.ipynb) ·
-Paper: [`paper/research_paper.pdf`](paper/research_paper.pdf)
+Paper: [`paper/research_paper_final.pdf`](paper/research_paper_final.pdf)
 
 <p align="center"><img src="figures/slides/dynamic_simulation_improved_wins.gif" width="760" alt="Both robots replay the same moving obstacles"></p>
 
@@ -35,8 +35,8 @@ The paper's own comparator (its Ref. 38, Wang et al. 2020) is **cited, not re-im
 
 **What this comparison can and cannot show.** The two methods differ in *both* the path planner (evaluation function,
 directions, smoothing) *and* the target-ordering rule. The study therefore compares **two combined planning
-approaches**. It does not isolate how much of any difference comes from the improved A\* and how much from greedy
-ordering; no planner-only or ordering-only variant was run. On the benchmark map both orderings happen to produce the
+approaches**. The main experiment does not isolate how much of any difference comes from the improved A\* and how much from greedy
+ordering. A separate **static** ablation (below) isolates smoothing; no dynamic ablation was run. On the benchmark map both orderings happen to produce the
 same visiting order (T1 → T2 → T3 → T4), so in these runs the measured differences come from the planning and
 execution, but this is an observation about this map, not a design that separates the two components.
 
@@ -126,6 +126,16 @@ planning time) differ between runs (see *Result versions and verification*).
 * **No causal attribution:** because planner and ordering differ together, none of these differences can be attributed
   to the improved A\* alone (or to greedy ordering alone).
 
+## Static ablation and execution-rule sensitivity
+From `experiments/run_sensitivity.py`, results in `experiments/sensitivity/` (paper Tables II and V, Fig. 4).
+
+* **Static ablation:** plain A\* with the same smoothing gives exactly the same smoothed route as the full method
+  (78.99). Without smoothing, both planners give 83.11. On this map the geometric gain comes from smoothing.
+* **Execution rule (post hoc):** the extra travelled distance comes from the fallback used when a smoothed line is not a
+  legal cell path. With a shortest-path fallback instead, the improved robot travels 83.11 with no obstacles (the same
+  as plain A\*), and completes 25, 23 and 22 of 30 runs at 3, 6 and 10 obstacles (plain: 24, 24, 21). No difference
+  between methods is statistically significant under either rule.
+
 ## Result versions and verification
 | Folder | What it is | Written by |
 |---|---|---|
@@ -173,6 +183,7 @@ python experiments/verify_saved_results.py --all    # saved-result consistency +
 python experiments/compare_with_baseline.py         # regression against the frozen v1 baseline
 python experiments/compute_executed_metrics.py      # executed-cell metrics from the saved trajectories
 python experiments/check_improved_astar_properties.py  # admissibility / consistency of the modified heuristic
+python experiments/run_sensitivity.py           # static ablation + execution-rule sensitivity
 python experiments/make_figures.py              # figures/ and figures/slides/ from the saved CSVs
 python experiments/export_paper_numbers.py      # paper/generated/*.tex from the saved CSVs
 cd paper && pdflatex research_paper && bibtex research_paper && pdflatex research_paper && pdflatex research_paper
@@ -206,12 +217,13 @@ the full pipeline were run in a fresh virtual environment built only from these 
 ├── experiments/
 │   ├── run_experiments.py · verify_saved_results.py · compare_with_baseline.py
 │   ├── compute_executed_metrics.py · check_improved_astar_properties.py
-│   ├── make_figures.py · export_paper_numbers.py
+│   ├── make_figures.py · export_paper_numbers.py · run_sensitivity.py
+│   ├── sensitivity/        # static ablation + execution-rule results
 │   ├── results/            # v1 results (original, unchanged)
 │   ├── baselines/v1/       # frozen v1 baseline + SHA-256 manifest
 │   └── results_v2/         # v2 results (current): raw CSV, summaries, paired tests, checks, metadata
 ├── figures/                # paper figures; figures/slides/ = dark versions + GIFs
-├── paper/                  # research_paper.tex / .pdf, references.bib, generated tables
+├── paper/                  # research_paper_final.pdf / .docx (final); research_paper.tex / .pdf (earlier version)
 ├── docs/                   # ASSUMPTIONS.md, EXPLAINED.md, AUDIT.md, REVIEW_FIXES_1.md, FINAL_CORRECTIONS.md
 └── tests/                  # pytest suite
 ```
@@ -223,7 +235,7 @@ the full pipeline were run in a fresh virtual environment built only from these 
 4. Each obstacle setting uses 30 seeds, so completion rates have wide confidence intervals.
 5. The modified A\* has no proven optimality guarantee.
 
-Also: planner and ordering are compared only as combined approaches (no ablation); the target order is fixed by each
+Also: planner and ordering are compared only as combined approaches in the dynamic runs (the ablation is static only); the target order is fixed by each
 method's ordering rule; diagonal crossings without a shared cell are not counted as collisions; timings come from one
 machine; several paper details had to be interpreted (`docs/ASSUMPTIONS.md`).
 
