@@ -1,6 +1,6 @@
 # Python Capstone Proposal — Track A (Research)
 
-**Syeda Marzia Shah** · CMS ID 581783
+**Syeda Marzia Shah**
 
 ## Project title
 **Dynamic-Obstacle Multi-Target Path Planning for Autonomous Mobile Robots**

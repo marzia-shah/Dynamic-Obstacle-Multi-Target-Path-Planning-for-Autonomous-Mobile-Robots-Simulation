@@ -1,6 +1,6 @@
 # Dynamic-Obstacle Multi-Target Path Planning for Autonomous Mobile Robots
 
-**Syeda Marzia Shah** · MS Robotics and AI · Python Capstone, Track A (Research)
+**Syeda Marzia Shah** · MS Robotics and AI
 
 Reproduction of the multi-target warehouse experiment of Xiang et al. (2022), *improved A\* + greedy ordering*,
 and an extension to warehouses with **3, 6 and 10 randomly moving obstacles**.
