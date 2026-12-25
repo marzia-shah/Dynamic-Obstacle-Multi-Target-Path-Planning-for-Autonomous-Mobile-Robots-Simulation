@@ -6,8 +6,7 @@ Reproduction of the multi-target warehouse experiment of Xiang et al. (2022), *i
 and an extension to warehouses with **3, 6 and 10 randomly moving obstacles**.
 
 **Run the whole project in Google Colab:** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/marzia-shah/Dynamic-Obstacle-Multi-Target-Path-Planning-for-Autonomous-Mobile-Robots-Simulation/blob/main/notebooks/full_project_colab.ipynb)
-(then *Runtime → Run all*, about 2–3 minutes). Notebook: [`notebooks/full_project_colab.ipynb`](notebooks/full_project_colab.ipynb) ·
-Paper: [`paper/research_paper_final.pdf`](paper/research_paper_final.pdf)
+(then *Runtime → Run all*, about 2–3 minutes). Notebook: [`notebooks/full_project_colab.ipynb`](notebooks/full_project_colab.ipynb)
 
 <p align="center"><img src="figures/slides/dynamic_simulation_improved_wins.gif" width="760" alt="Both robots replay the same moving obstacles"></p>
 
@@ -228,7 +227,7 @@ the full pipeline were run in a fresh virtual environment built only from these 
 │   ├── baselines/v1/       # frozen v1 baseline + SHA-256 manifest
 │   └── results_v2/         # v2 results (current): raw CSV, summaries, paired tests, checks, metadata
 ├── figures/                # paper figures; figures/slides/ = dark versions + GIFs
-├── paper/                  # research_paper_final.pdf / .docx (final); research_paper.tex / .pdf (earlier version)
+├── paper/                  # research_paper.tex / .pdf (earlier version), references.bib, generated tables
 ├── docs/                   # ASSUMPTIONS.md, EXPLAINED.md, AUDIT.md, REVIEW_FIXES_1.md, FINAL_CORRECTIONS.md
 └── tests/                  # pytest suite
 ```
