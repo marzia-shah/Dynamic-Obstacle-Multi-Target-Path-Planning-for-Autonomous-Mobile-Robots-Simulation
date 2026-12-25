@@ -138,7 +138,7 @@ From `experiments/run_sensitivity.py`, results in `experiments/sensitivity/` (pa
 ## Result versions and verification
 | Folder | What it is | Written by |
 |---|---|---|
-| `experiments/results/` | **v1**, the original run of 2026-12-19, kept unchanged (byte-identical to branch `backup-v1-results-2026-12-19`) | nothing any more |
+| `experiments/results/` | **v1**, the original run of 2026-12-19, kept unchanged | nothing any more |
 | `experiments/baselines/v1/` | **frozen v1 baseline**: copies of the v1 CSVs + `MANIFEST.json` with SHA-256 per file | nothing (read-only) |
 | `experiments/results_v2/` | **v2**, fresh run with the corrected code; `run_metadata.json` and a `results_version` column label it | `run_experiments.py` |
 
@@ -163,8 +163,7 @@ improved wins, plain wins, both succeed).
 **One notebook for everything:** [`notebooks/full_project_colab.ipynb`](notebooks/full_project_colab.ipynb) is fully self-contained (it writes every source file itself, so it needs no clone). Upload it to Colab and choose *Runtime → Run all* (≈ 2 minutes): tests, static reproduction, all 180 dynamic runs, tables, figures and GIFs.
 
 **Notebook behind the paper's timings:** [`notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb`](notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb)
-is the executed Colab run whose timings and test count (50) the final paper reports. It uses the code of 2026-12-19
-(branch `review-fixes-1`). Paths and outcomes are identical to v2; the current code adds instrumentation and more tests (62).
+is the executed Colab run whose timings and test count (50) the final paper reports. It uses the code of 2026-12-19. Paths and outcomes are identical to v2; the current code adds instrumentation and more tests (62).
 
 **Older split notebooks (historical):** `notebooks/static_simulation.ipynb` and
 `notebooks/dynamic_obstacle_experiments.ipynb` are the first (v1) versions. They are kept for the record; use the single
