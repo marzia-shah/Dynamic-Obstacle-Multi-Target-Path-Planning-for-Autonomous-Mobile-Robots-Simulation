@@ -189,7 +189,6 @@ python experiments/check_improved_astar_properties.py  # admissibility / consist
 python experiments/run_sensitivity.py           # static ablation + execution-rule sensitivity
 python experiments/make_figures.py              # figures/ and figures/slides/ from the saved CSVs
 python experiments/export_paper_numbers.py      # paper/generated/*.tex from the saved CSVs
-cd paper && pdflatex research_paper && bibtex research_paper && pdflatex research_paper && pdflatex research_paper
 ```
 `python experiments/run_experiments.py --quick` runs 3 seeds per condition into `results_v2/quick_test/` (smoke test only,
 labelled `v2-quick-test`). Outcomes are fully determined by the seeds; only wall-clock timings change between runs.
@@ -227,7 +226,7 @@ the full pipeline were run in a fresh virtual environment built only from these 
 │   ├── baselines/v1/       # frozen v1 baseline + SHA-256 manifest
 │   └── results_v2/         # v2 results (current): raw CSV, summaries, paired tests, checks, metadata
 ├── figures/                # paper figures; figures/slides/ = dark versions + GIFs
-├── paper/                  # research_paper.tex / .pdf (earlier version), references.bib, generated tables
+├── paper/                  # references.bib and generated tables (the paper itself is not in this repository)
 ├── docs/                   # ASSUMPTIONS.md, EXPLAINED.md, AUDIT.md, REVIEW_FIXES_1.md, FINAL_CORRECTIONS.md
 └── tests/                  # pytest suite
 ```
