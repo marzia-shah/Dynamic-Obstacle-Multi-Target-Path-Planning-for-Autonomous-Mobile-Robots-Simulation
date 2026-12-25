@@ -40,7 +40,7 @@ Problems found in it:
 | PROPOSAL.md in repo | ✅ (research question aligned with submitted PDF) |
 | Code on GitHub, regular commits | ⚠️ Commits made today in stages; earlier milestones (4 Dec checkpoint) cannot be recreated |
 | Clean, working Python; results reproducible from code | ✅ seeds fixed, one command regenerates everything |
-| 4–6 page IEEE paper with the 5 sections | ✅ 5 pages (`paper/research_paper.pdf`, LaTeX source editable / Overleaf-ready) |
+| 4–6 page IEEE paper with the 5 sections | ✅ 5 pages (not kept in this repository) |
 | Related work: benchmark + ≥ 8 real references you have read | ⚠️ 10 references, bibliographic details verified online. **You must open and read each one yourself**; Ref. 38 (Wang et al., *Robot*, 2020) details come from the benchmark's reference list |
 | Table of paper's numbers vs yours, then extension results | ✅ Tables I–III |
 | GitHub link in paper | ✅ |
