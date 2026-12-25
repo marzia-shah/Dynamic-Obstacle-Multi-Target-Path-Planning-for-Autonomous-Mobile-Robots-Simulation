@@ -1,0 +1,3 @@
+results_version,n_obstacles,method,success,steps,waypoint_polyline_length,waypoint_polyline_turning_deg,executed_cell_length,executed_cell_turning_deg
+v1,0,improved,True,79,78.98948474654533,654.6529269199079,86.04163056034261,2655.0
+v1,0,plain,True,74,83.11269837220809,1665.0,83.11269837220809,1665.0

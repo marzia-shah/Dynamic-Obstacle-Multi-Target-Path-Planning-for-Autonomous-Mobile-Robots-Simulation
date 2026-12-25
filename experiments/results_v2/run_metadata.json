@@ -1,0 +1,13 @@
+{
+  "results_version": "v2",
+  "kind": "fresh experiment execution",
+  "created_utc": "2026-12-22 05:24:26",
+  "code_commit": "cf3748522cdf4a653769ed552d067f513086aafd",
+  "obstacle_counts": [
+    3,
+    6,
+    10
+  ],
+  "seeds_per_count": 30,
+  "final": true
+}
