@@ -1,0 +1,9 @@
+# Direct dependencies, pinned to the exact versions the v2 results were produced and tested with.
+# Tested: Python 3.13.18, Linux x86_64 (see experiments/results_v2/environment.json).
+# requirements-lock.txt pins every transitive package of the same clean, tested environment.
+numpy==2.5.3
+pandas==3.0.5
+scipy==1.18.1
+matplotlib==3.11.2
+pillow==13.0.0
+pytest==9.1.1

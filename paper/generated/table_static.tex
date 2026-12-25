@@ -1,0 +1,20 @@
+\begin{table}[t]
+\caption{Static Fig.~5 scenario: published Table~6 values vs.\ this reproduction}
+\label{tab:static}
+\centering\footnotesize
+\setlength{\tabcolsep}{1.6pt}
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{Paper's method} & \multicolumn{2}{c}{Comparison} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Metric & Publ. & Mine & Publ.\ (Ref.~38) & Mine (plain A*) \\
+\midrule
+Path length & 79.015 & 78.989 & 83.113 & 83.113 \\
+Turning (deg) & 1311.276 & 654.7 & 3510 & 1665.0 \\
+Nodes, final route$^a$ & 207 & 257 & 250 & 264 \\
+Nodes incl.\ greedy eval.$^b$ & -- & 5284 & -- & 264 \\
+Planning time (s) & 1.686 & 0.260 & 1.470 & 0.0015 \\
+\bottomrule
+\end{tabular}
+\\[2pt]\raggedright\scriptsize Publ.\ = published in~\cite{xiang2022}. Mine = measured by my code (planning time: mean of 30 repeats on my hardware, not comparable to the paper's). ``Mine (plain A*)'' is my own baseline, \emph{not} a re-implementation of Ref.~38. Path length and turning angle: waypoint polyline. $^a$Expansions of the final route search only (the quantity compared with Table~6). $^b$Plus every search made while the greedy step evaluated candidate orders (38 extra segment searches; mean of the repeats, range 4933--5518 because the greedy step draws its first target subset at random); planning time includes this step.
+\end{table}

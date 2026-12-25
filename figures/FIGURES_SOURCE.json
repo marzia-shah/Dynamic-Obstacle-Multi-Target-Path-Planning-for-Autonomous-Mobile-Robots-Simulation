@@ -1,0 +1,10 @@
+{
+  "results_folder": "experiments/results_v2",
+  "results_version": "v2",
+  "snapshot_seed_10_obstacles": 7,
+  "gif_seeds_10_obstacles": {
+    "improved_wins": 4,
+    "plain_wins": 5,
+    "both_succeed": 7
+  }
+}

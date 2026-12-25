@@ -1,0 +1,5 @@
+# Only needed to rebuild/execute the notebooks from the command line (not needed in Colab).
+-r requirements.txt
+nbformat==5.11.1
+nbconvert==7.18.0
+ipykernel==7.4.0
