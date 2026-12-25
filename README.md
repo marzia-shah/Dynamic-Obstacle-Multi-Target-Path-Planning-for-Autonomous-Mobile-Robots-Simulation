@@ -245,8 +245,9 @@ method's ordering rule; diagonal crossings without a shared cell are not counted
 machine; several paper details had to be interpreted (`docs/ASSUMPTIONS.md`).
 
 ## Python skills profile
-<!-- TODO (Marzia): add your HackerRank / LeetCode / Exercism / Kaggle profile link here -->
-**Skills profile:** _link to be added_
+HackerRank skill certificates:
+- [Python (Basic)](https://www.hackerrank.com/certificates/b45804ab531e)
+- [Problem Solving (Basic)](https://www.hackerrank.com/certificates/418832ff07d3)
 
 ## AI assistance
 AI assistance (Claude, Anthropic) was used for coding support, debugging, testing, code organisation, figures and
