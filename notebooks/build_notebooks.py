@@ -42,7 +42,7 @@ def static_nb():
 # Part 1 — Static reproduction of Xiang et al. (2022), Fig. 5 / Table 6
 {badge("static_simulation.ipynb")}
 
-**Syeda Marzia Shah** · Python Capstone, Track A · *Dynamic-Obstacle Multi-Target Path Planning for Autonomous Mobile Robots*
+**Syeda Marzia Shah** · *Dynamic-Obstacle Multi-Target Path Planning for Autonomous Mobile Robots*
 
 Benchmark: Xiang, D., Lin, H., Ouyang, J., & Huang, D. (2022). Combined improved A* and greedy algorithm
 for path planning of multi-objective mobile robot. *Scientific Reports*, 12, 13273.

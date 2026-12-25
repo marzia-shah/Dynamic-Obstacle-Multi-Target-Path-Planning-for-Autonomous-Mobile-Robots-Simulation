@@ -1,4 +1,4 @@
-# Python Capstone Proposal — Track A (Research)
+# Research Proposal
 
 **Syeda Marzia Shah**
 

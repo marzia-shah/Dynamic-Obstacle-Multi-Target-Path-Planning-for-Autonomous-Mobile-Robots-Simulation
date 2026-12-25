@@ -43,7 +43,7 @@ def write_baseline():
 
 cells = [md(f"""
 # Dynamic-Obstacle Multi-Target Path Planning for Autonomous Mobile Robots
-### Python Capstone, Track A (Research) · Syeda Marzia Shah
+### Syeda Marzia Shah
 
 This notebook contains the whole project. It writes the source code, runs the tests, reproduces the benchmark paper's
 experiment, runs my moving-obstacle extension, and shows the results and figures.
