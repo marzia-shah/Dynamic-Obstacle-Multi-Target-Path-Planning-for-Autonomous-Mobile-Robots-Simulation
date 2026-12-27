@@ -2,7 +2,7 @@
 
 > **Note (27 December 2026):** this is a historical record. Every notebook it names except
 > `notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb`
-> was later removed from the repository and remains only in the git history.
+> was later removed from the repository, along with the scripts that built them, and remains only in the git history.
 
 ## Stage 1–2: what existed and what it did
 **Original notebook** (`notebooks/original/python_researchpaper_simulation.ipynb`, preserved byte-for-byte; executed copy

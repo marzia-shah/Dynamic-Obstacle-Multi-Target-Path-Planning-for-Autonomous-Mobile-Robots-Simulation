@@ -194,8 +194,7 @@ the full pipeline were run in a fresh virtual environment built only from these 
 ```
 ├── README.md · PROPOSAL.md · requirements.txt · requirements-lock.txt · requirements-dev.txt
 ├── notebooks/
-│   ├── Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb  # the whole project in one executed notebook
-│   └── build_full_notebook.py · build_notebooks.py  # generators of earlier notebooks (not needed to run the project)
+│   └── Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb  # the whole project in one executed notebook
 ├── src/
 │   ├── environment.py      # map, coordinates, line-of-sight
 │   ├── astar.py            # A* search core + plain A*
