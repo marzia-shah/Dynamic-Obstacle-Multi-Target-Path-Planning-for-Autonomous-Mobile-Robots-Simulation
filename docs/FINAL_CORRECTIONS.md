@@ -130,7 +130,7 @@ for Python 3.12 and 3.13 on Linux x86_64 (checked with `pip download`), but the 
 
 Not changed on purpose: `notebooks/original/`, `experiments/results/`, the v1 split notebooks
 (`static_simulation.ipynb`, `dynamic_obstacle_experiments.ipynb`, kept as historical v1 and marked as such in the
-README), `docs/AUDIT.md` and `docs/REVIEW_FIXES_1.md` (historical records).
+README), `docs/AUDIT.md` and `docs/REVIEW_FIXES_1.md` (historical records; `docs/AUDIT.md` has since been removed).
 
 ## 5. Remaining limitations
 No ablation of planner vs ordering; no optimality guarantee for the improved planner; one map and target set; obstacles

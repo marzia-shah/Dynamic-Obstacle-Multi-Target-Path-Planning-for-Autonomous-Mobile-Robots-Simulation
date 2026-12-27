@@ -215,7 +215,7 @@ the full pipeline were run in a fresh virtual environment built only from these 
 │   └── results_v2/         # v2 results (current): raw CSV, summaries, paired tests, checks, metadata
 ├── figures/                # paper figures; figures/slides/ = dark versions + GIFs
 ├── paper/                  # references.bib and generated tables (the paper itself is not in this repository)
-├── docs/                   # ASSUMPTIONS.md, EXPLAINED.md, AUDIT.md, REVIEW_FIXES_1.md, FINAL_CORRECTIONS.md
+├── docs/                   # ASSUMPTIONS.md, EXPLAINED.md, REVIEW_FIXES_1.md, FINAL_CORRECTIONS.md
 └── tests/                  # pytest suite
 ```
 
