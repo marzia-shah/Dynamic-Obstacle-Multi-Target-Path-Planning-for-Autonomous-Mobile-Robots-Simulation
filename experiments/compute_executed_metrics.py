@@ -16,10 +16,8 @@ This script does NOT re-run the experiment. It reads the saved robot trajectorie
     <results>/supplementary_control_0_obstacles.csv
 Every row carries the results_version of the folder it was computed from (read from
 run_metadata.json, never assumed). The path_length / turning_angle columns of
-dynamic_runs_raw.csv are untouched; for v2 tables, which already contain executed_cell_* columns,
+dynamic_runs_raw.csv are untouched; where a table already contains executed_cell_* columns,
 the recomputed values are checked against them.
-(The v1 files experiments/results/v1_supplementary_*.csv were produced by the previous version of
-this script from the v1 folder; they are correctly labelled v1 and kept unchanged.)
 
     python experiments/compute_executed_metrics.py [--results DIR]
 """
@@ -35,14 +33,12 @@ sys.path.insert(0, str(ROOT))
 from src.dynamic_obstacles import generate_trajectory  # noqa: E402
 from src.environment import TARGETS, build_map  # noqa: E402
 from src.metrics import path_length, total_turning_angle, turning_angles  # noqa: E402
-from src.results_io import DEFAULT_RESULTS_DIR, ORIGINAL_V1_DIR, results_version  # noqa: E402
+from src.results_io import DEFAULT_RESULTS_DIR, results_version  # noqa: E402
 from src.robot_simulation import simulate  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--results", type=Path, default=DEFAULT_RESULTS_DIR)
 RES = ap.parse_args().results
-if RES.resolve() == ORIGINAL_V1_DIR.resolve():
-    sys.exit("experiments/results/ holds the original v1 files; its supplementary files already exist")
 VERSION = results_version(RES)
 print(f"executed-cell metrics for {RES} (results version {VERSION})")
 raw = pd.read_csv(RES / "dynamic_runs_raw.csv")

@@ -8,7 +8,7 @@
    ("shortest" rule). Plain A* moves between adjacent cells, so neither rule affects it.
 
 The planners and the simulator in src/ are not modified: the rule is swapped only inside this
-script. Results go to experiments/sensitivity/; the v1 and v2 results are not touched.
+script. Results go to experiments/sensitivity/; the main results are not touched.
 
     python experiments/run_sensitivity.py
 """
@@ -134,10 +134,11 @@ def main():
     jobs = [(m, r, k) for k in COUNTS for m, r in ((IMPROVED, "submitted"), (IMPROVED, "shortest"), (PLAIN, "submitted"))]
     with ProcessPoolExecutor(max_workers=4) as pool:
         runs = pd.DataFrame([row for rows in pool.map(run_condition, jobs) for row in rows])
-    # The submitted rule must reproduce the saved v2 runs exactly.
-    v2 = pd.read_csv(ROOT / "experiments" / "results_v2" / "dynamic_runs_raw.csv")
-    m = runs[runs.execution_rule == "submitted"].merge(v2, on=["n_obstacles", "method", "seed"], suffixes=("", "_v2"))
-    assert len(m) == 180 and (m.success == m.success_v2).all() and (m.steps == m.steps_v2).all()
+    # The submitted rule must reproduce the saved runs exactly.
+    saved = pd.read_csv(ROOT / "experiments" / "results" / "dynamic_runs_raw.csv")
+    m = runs[runs.execution_rule == "submitted"].merge(
+        saved, on=["n_obstacles", "method", "seed"], suffixes=("", "_saved"))
+    assert len(m) == 180 and (m.success == m.success_saved).all() and (m.steps == m.steps_saved).all()
     assert np.allclose(m.travelled_length, m.executed_cell_length)
     runs.to_csv(OUT / "execution_rule_runs.csv", index=False)
     summary = summarise(runs)
@@ -145,7 +146,7 @@ def main():
     figure(summary)
     print(static.round(2).to_string(index=False))
     print(summary.round(3).to_string(index=False))
-    print("submitted rule matches all 180 saved v2 runs")
+    print("submitted rule matches all 180 saved runs")
 
 
 if __name__ == "__main__":

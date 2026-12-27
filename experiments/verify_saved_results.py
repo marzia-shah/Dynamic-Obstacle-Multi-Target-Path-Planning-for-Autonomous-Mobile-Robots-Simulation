@@ -1,8 +1,6 @@
 """SAVED-RESULT CONSISTENCY check of one results folder (internal consistency + reproducibility).
 
-This is NOT a comparison with a historical baseline: it checks a results folder against itself
-and against a re-simulation with the current code. For the comparison with the frozen v1
-baseline use compare_with_baseline.py.
+It checks a results folder against itself and against a re-simulation with the current code.
 
 1. Run table integrity: expected 180 rows, no duplicates, no missing seeds, no missing values
    in the outcome and metric columns, metadata version matches the results_version column.
