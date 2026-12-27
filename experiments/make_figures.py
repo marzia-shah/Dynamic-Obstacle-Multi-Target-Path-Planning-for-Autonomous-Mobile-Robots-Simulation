@@ -1,14 +1,9 @@
 """Generate every figure from the SAVED results of one results folder.
 
-    python experiments/make_figures.py [--results DIR]      (default experiments/results_v2)
+    python experiments/make_figures.py [--results DIR]      (default experiments/results)
 
-The results version (from run_metadata.json) is printed and recorded in figures/FIGURES_SOURCE.json,
-so the figures can always be traced to the run that produced them.
-
-Writes figures/*.png (light, for the paper/README) and figures/slides/*.png
-(dark, for the presentation), plus figures/dynamic_simulation.gif.
-No number in any figure is typed in by hand except the published Table 6 values,
-which are labelled "published".
+Writes the result figures (figures/*.png) and the animation figures/dynamic_simulation_improved_wins.gif.
+figures/12_execution_rule_completion.png comes from run_sensitivity.py.
 """
 from __future__ import annotations
 
@@ -37,9 +32,6 @@ if "--results" in sys.argv:
 VERSION = results_version(RES)
 FIG = ROOT / "figures"
 
-# Published Xiang et al. (2022) Table 6 values (not computed here)
-PUB = {"path_length": (79.015, 83.113), "turning_angle": (1311.276, 3510.0)}
-
 THEMES = {
     "light": dict(bg="#ffffff", panel="#ffffff", text="#191919", muted="#666666",
                   grid="#e6e6e6", shelf="#3b4252", shelf_edge="#2e3440", wall="#4c566a",
@@ -50,7 +42,7 @@ THEMES = {
                  grid="#2a303a", shelf="#3a4250", shelf_edge="#4a5363", wall="#2c333e",
                  floor="#171c24", improved="#338ced", plain="#e76624",
                  obstacle="#9887ef", start="#0aac23", goal="#efefef", target="#d28e05",
-                 out=FIG / "slides"),
+                 out=FIG),
 }
 LABEL = {"improved": "Improved A* + Greedy", "plain": "Plain A* + Nearest-first"}
 SHELF_X = [(9, 16), (22, 29), (35, 42)]
@@ -101,13 +93,6 @@ def draw_warehouse(ax, th, labels=True, compact=False):
                     fontsize=9, fontweight="bold", color=th["text"], ha="right", zorder=9)
 
 
-def legend_handles(th, extra=()):
-    h = [Line2D([], [], marker="o", ls="", mfc=th["start"], mec="none", ms=9, label="Start"),
-         Line2D([], [], marker="D", ls="", mfc=th["target"], mec="none", ms=8, label="Intermediate target"),
-         Line2D([], [], marker="*", ls="", mfc=th["goal"], mec="none", ms=14, label="Final goal")]
-    return list(extra) + h
-
-
 def save(fig, th, name):
     th["out"].mkdir(parents=True, exist_ok=True)
     fig.savefig(th["out"] / name, dpi=200, bbox_inches="tight")
@@ -118,20 +103,7 @@ def parse_route(s):
     return [tuple(map(int, p.split("-"))) for p in s.split(";")]
 
 
-# ------------------------------------------------------------------ 1. environment
-def fig_environment(th):
-    fig, ax = plt.subplots(figsize=(7, 7))
-    draw_warehouse(ax, th)
-    ax.set_title("Warehouse environment (recreated Fig. 5 / Map 3, 50 × 50)", loc="left")
-    for i, t in enumerate(TARGETS, 1):
-        ax.annotate(f"{t}", t, xytext=(7, -10), textcoords="offset points", fontsize=7.5,
-                    color=th["muted"], zorder=9)
-    hs = legend_handles(th, [plt.Rectangle((0, 0), 1, 1, fc=th["shelf"], label="Static obstacle (shelf / wall)")])
-    ax.legend(handles=hs, loc="upper center", bbox_to_anchor=(0.5, -0.05), ncol=2, fontsize=9)
-    save(fig, th, "01_environment.png")
-
-
-# ------------------------------------------------------------------ 2. static paths
+# ------------------------------------------------------------------ static paths
 def fig_static(th, st):
     fig, axes = plt.subplots(1, 2, figsize=(13, 7))
     for ax, method in zip(axes, ["improved", "plain"]):
@@ -150,41 +122,6 @@ def fig_static(th, st):
     fig.suptitle("Static reproduction of Fig. 5: same targets, same order (T1 → T2 → T3 → T4 → Goal)",
                  x=0.06, ha="left", fontsize=15, fontweight="bold")
     save(fig, th, "02_static_paths.png")
-
-
-def fig_table6(th, sts):
-    """Published Table 6 vs this reproduction (path length, turning angle)."""
-    ours = sts.set_index("method")
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
-    specs = [("path_length", "Path length, waypoint polyline (grid units)", "path_length"),
-             ("turning_angle", "Total turning angle, waypoint polyline (deg)", "turning_angle_deg")]
-    for ax, (key, title, col) in zip(axes, specs):
-        groups = ["Paper's method\n(improved A* + greedy)", "Comparison method"]
-        pub = PUB[key]
-        mine = (ours.loc["improved", col], ours.loc["plain", col])
-        x = np.arange(2)
-        w = 0.36
-        b1 = ax.bar(x - w / 2 - 0.01, pub, w, color=th["muted"], alpha=0.55, label="Published (Table 6)")
-        b2 = ax.bar(x + w / 2 + 0.01, mine, w, color=[th["improved"], th["plain"]],
-                    label="This reproduction")
-        for bars in (b1, b2):
-            for b in bars:
-                ax.text(b.get_x() + b.get_width() / 2, b.get_height(), f"{b.get_height():,.1f}",
-                        ha="center", va="bottom", fontsize=9.5, color=th["text"])
-        ax.set_xticks(x, groups, fontsize=9.5)
-        ax.set_title(title, loc="left")
-        ax.yaxis.grid(True, color=th["grid"])
-        ax.set_axisbelow(True)
-        ax.tick_params(axis="x", length=0)
-    fig.text(0.5, -0.04, "Comparison method: published = Ref. 38 (Wang et al.); "
-             "this reproduction = my plain A* + nearest-first baseline (a different method).",
-             fontsize=9, color=th["muted"], ha="center")
-    hs = [plt.Rectangle((0, 0), 1, 1, fc=th["muted"], alpha=.55, label="Published (Xiang et al., Table 6)"),
-          plt.Rectangle((0, 0), 1, 1, fc=th["improved"], label="Reproduced: improved A* + greedy"),
-          plt.Rectangle((0, 0), 1, 1, fc=th["plain"], label="Reproduced: plain A* + nearest-first")]
-    fig.legend(handles=hs, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.06), fontsize=9.5)
-    fig.tight_layout()
-    save(fig, th, "03_table6_comparison.png")
 
 
 # ------------------------------------------------------------------ dynamic views
@@ -209,70 +146,6 @@ def trace_until(run, t):
         last = idx
     pts.append(list(cells[t]))
     return np.array(pts)
-
-
-def fig_dynamic_snapshots(th, ex, n_obs, seed, method="improved"):
-    run = ex[f"{n_obs}_{seed}_{method}"]
-    obs = ex[f"{n_obs}_{seed}_obstacles"]
-    cells = np.array(run["robot_cells"])
-    T = len(cells) - 1
-    frames = sorted(set([0, T // 3, 2 * T // 3, T]))
-    fig, axes = plt.subplots(1, len(frames), figsize=(4.4 * len(frames), 4.9))
-    for ax, t in zip(axes, frames):
-        draw_warehouse(ax, th, labels=False, compact=True)
-        tp = trace_until(run, t)
-        ax.plot(tp[:, 0], tp[:, 1], color=th[method], lw=2.4, zorder=5)
-        o = np.array(obs[t])
-        lo = max(0, t - 8)
-        for j in range(len(o)):
-            tail = np.array([obs[s][j] for s in range(lo, t + 1)])
-            ax.plot(tail[:, 0], tail[:, 1], color=th["obstacle"], lw=1.2, alpha=.45, zorder=6)
-        ax.scatter(o[:, 0], o[:, 1], s=60, color=th["obstacle"], edgecolor=th["bg"], lw=1.2, zorder=7)
-        ax.plot(*cells[t], "o", ms=11, mfc=th[method], mec="white", mew=2, zorder=9)
-        rc = [c for c in run["replan_cells"]]
-        for c in rc:
-            if any((cells[:t + 1] == c).all(1)):
-                ax.plot(*c, "X", ms=10, color=th["text"], zorder=9)
-        ax.set_title(f"t = {t}", loc="left", fontsize=12)
-    hs = [Line2D([], [], color=th[method], lw=2.2, label=f"Robot trail ({LABEL[method]})"),
-          Line2D([], [], marker="o", ls="", mfc=th["obstacle"], mec="none", ms=8, label="Moving obstacle (+ recent trail)"),
-          Line2D([], [], marker="X", ls="", color=th["text"], ms=9, label="Replanning event")]
-    fig.legend(handles=legend_handles(th, hs), loc="lower center", ncol=6, fontsize=9,
-               bbox_to_anchor=(0.5, -0.04))
-    status = "completed" if run["success"] else f"failed ({run['failure_reason']})"
-    fig.suptitle(f"Dynamic simulation, {n_obs} moving obstacles, seed {seed}: robot {status} in {run['steps']} steps",
-                 x=0.03, ha="left", fontsize=14, fontweight="bold")
-    fig.tight_layout(rect=(0, 0.04, 1, 0.97))
-    save(fig, th, "04_dynamic_snapshots.png")
-
-
-def fig_dynamic_paired(th, ex, n_obs, seed):
-    obs = ex[f"{n_obs}_{seed}_obstacles"]
-    fig, axes = plt.subplots(1, 2, figsize=(13, 7))
-    for ax, method in zip(axes, ["improved", "plain"]):
-        run = ex[f"{n_obs}_{seed}_{method}"]
-        cells = np.array(run["robot_cells"])
-        trace = np.array(run["trace"])
-        T = len(cells) - 1
-        draw_warehouse(ax, th, compact=True)
-        for j in range(n_obs):
-            tr = np.array([obs[s][j] for s in range(T + 1)])
-            ax.plot(tr[:, 0], tr[:, 1], color=th["obstacle"], lw=1, alpha=.35, zorder=4)
-            ax.plot(*tr[-1], "o", ms=7, mfc=th["obstacle"], mec=th["bg"], zorder=7)
-        ax.plot(trace[:, 0], trace[:, 1], color=th[method], lw=2.6, zorder=6)
-        for c in run["replan_cells"]:
-            ax.plot(*c, "X", ms=11, color=th["text"], zorder=9)
-        status = "✓ completed" if run["success"] else f"✗ {run['failure_reason']}"
-        ax.set_title(f"{LABEL[method]}  ·  {status}  ·  {run['steps']} steps", loc="left", fontsize=12.5)
-    hs = [Line2D([], [], color=th["improved"], lw=2.6, label="Improved A* + Greedy (executed path)"),
-          Line2D([], [], color=th["plain"], lw=2.6, label="Plain A* + Nearest-first (executed path)"),
-          Line2D([], [], color=th["obstacle"], lw=1.2, alpha=.6, label="Obstacle trajectories (identical in both)"),
-          Line2D([], [], marker="X", ls="", color=th["text"], ms=9, label="Replanning event")]
-    fig.legend(handles=hs, loc="lower center", ncol=4, fontsize=9.5, bbox_to_anchor=(0.5, -0.02))
-    fig.suptitle(f"Paired scenario: {n_obs} moving obstacles, seed {seed} — both robots face the same obstacle motion",
-                 x=0.05, ha="left", fontsize=14, fontweight="bold")
-    fig.tight_layout(rect=(0, 0.04, 1, 0.97))
-    save(fig, th, "05_dynamic_paired_paths.png")
 
 
 # ------------------------------------------------------------------ result charts
@@ -367,34 +240,6 @@ def fig_replanning(th, raw, summ):
     save(fig, th, "09_replanning.png")
 
 
-def fig_outcomes(th, summ):
-    counts = sorted(summ.n_obstacles.unique())
-    fig, ax = plt.subplots(figsize=(10, 4.4))
-    labels, ok, col, lim = [], [], [], []
-    for n in counts:
-        for m in ("improved", "plain"):
-            r = summ[(summ.n_obstacles == n) & (summ.method == m)].iloc[0]
-            labels.append(f"{n} obs · {'Improved' if m == 'improved' else 'Plain'}")
-            ok.append(r.successes)
-            col.append(r.collisions)
-            lim.append(r.step_limit_failures)
-    y = np.arange(len(labels))[::-1]
-    ax.barh(y, ok, color=th["improved"], height=.62, label="Completed")
-    ax.barh(y, col, left=ok, color=th["plain"], height=.62, label="Collision")
-    ax.barh(y, lim, left=np.add(ok, col), color=th["muted"], height=.62, label="500-step limit")
-    for yi, a, b in zip(y, ok, col):
-        ax.text(a / 2, yi, str(a), ha="center", va="center", color="white", fontsize=9, fontweight="bold")
-        if b:
-            ax.text(a + b / 2, yi, str(b), ha="center", va="center", color="white", fontsize=9, fontweight="bold")
-    ax.set_yticks(y, labels, fontsize=9.5)
-    ax.set_xlim(0, 30)
-    ax.set_xlabel("Runs (out of 30)")
-    ax.set_title("Run outcomes per condition", loc="left")
-    ax.legend(loc="lower center", ncol=3, bbox_to_anchor=(0.5, 1.02), fontsize=9.5)
-    ax.tick_params(axis="y", length=0)
-    save(fig, th, "10_run_outcomes.png")
-
-
 # ------------------------------------------------------------------ two path definitions
 def fig_path_definitions(th):
     """Waypoint polyline (geometric) vs executed cell trajectory (actual movement)."""
@@ -485,25 +330,16 @@ def make_gif(ex, n_obs, seed, th, fname):
     plt.close(fig)
 
 
-def pick_examples(raw):
-    """Choose illustrative seeds from the saved results (rule-based, not by hand)."""
-    r10 = raw[raw.n_obstacles == 10].pivot(index="seed", columns="method", values=["success", "n_replans"])
-    both = r10[(r10["success"]["improved"]) & (r10["success"]["plain"])]
-    both = both.assign(rep=both["n_replans"]["improved"] + both["n_replans"]["plain"]).sort_values("rep", ascending=False)
-    snap_seed = int(both.index[0])                          # both succeed, most replanning
-    disc = r10[r10["success"]["improved"] != r10["success"]["plain"]]
-    imp_wins = disc[disc["success"]["improved"]]
-    pla_wins = disc[disc["success"]["plain"]]
-    gif_seed = int(imp_wins.index[0]) if len(imp_wins) else snap_seed   # improved succeeds, plain fails
-    gif_seed_b = int(pla_wins.index[0]) if len(pla_wins) else snap_seed  # plain succeeds, improved fails
-    return snap_seed, gif_seed, gif_seed_b
+def pick_example(raw):
+    """Seed for the animation, chosen by rule: the first 10-obstacle seed where only improved succeeds."""
+    ok = raw[raw.n_obstacles == 10].pivot(index="seed", columns="method", values="success")
+    return int(ok.index[ok["improved"] & ~ok["plain"]][0])
 
 
 def main():
     if "--only-path-definitions" in sys.argv:
-        for th in THEMES.values():
-            style(th)
-            fig_path_definitions(th)
+        style(THEMES["light"])
+        fig_path_definitions(THEMES["light"])
         print("figure 11 written")
         return
     print(f"figures from {RES} (results version {VERSION})")
@@ -512,36 +348,24 @@ def main():
     st = pd.read_csv(RES / "static_benchmark_runs.csv")
     sts = pd.read_csv(RES / "static_benchmark_summary.csv")
     ex = load_examples()
-    snap_seed, gif_seed, gif_seed_b = pick_examples(raw)
-    print("snapshot seed (10 obstacles):", snap_seed, " paired/GIF seeds:", gif_seed, gif_seed_b)
-    for name, th in THEMES.items():
-        style(th)
-        fig_environment(th)
-        fig_static(th, st)
-        fig_table6(th, sts)
-        fig_dynamic_snapshots(th, ex, 10, snap_seed)
-        fig_dynamic_paired(th, ex, 10, gif_seed)
-        fig_metric(th, raw, sts, "path_length", "Path length, waypoint line (grid units)",
-                   "Waypoint-polyline path length vs. number of moving obstacles", "06_path_length.png",
-                   "path_length")
-        fig_metric(th, raw, sts, "turning_angle", "Total turning angle, waypoint line (deg)",
-                   "Waypoint-polyline turning angle vs. number of moving obstacles", "07_turning_angle.png",
-                   "turning_angle_deg")
-        fig_completion(th, summ)
-        fig_replanning(th, raw, summ)
-        fig_outcomes(th, summ)
-        if (RES / "supplementary_executed_metrics.csv").exists():
-            fig_path_definitions(th)
-        print("figures written:", th["out"])
-    (FIG / "FIGURES_SOURCE.json").write_text(json.dumps(
-        {"results_folder": str(RES.relative_to(ROOT)) if RES.is_relative_to(ROOT) else str(RES),
-         "results_version": VERSION, "snapshot_seed_10_obstacles": snap_seed,
-         "gif_seeds_10_obstacles": {"improved_wins": gif_seed, "plain_wins": gif_seed_b,
-                                    "both_succeed": snap_seed}}, indent=2))
+    gif_seed = pick_example(raw)
+    print("animation seed (10 obstacles):", gif_seed)
+    th = THEMES["light"]
+    style(th)
+    fig_static(th, st)
+    fig_metric(th, raw, sts, "path_length", "Path length, waypoint line (grid units)",
+               "Waypoint-polyline path length vs. number of moving obstacles", "06_path_length.png",
+               "path_length")
+    fig_metric(th, raw, sts, "turning_angle", "Total turning angle, waypoint line (deg)",
+               "Waypoint-polyline turning angle vs. number of moving obstacles", "07_turning_angle.png",
+               "turning_angle_deg")
+    fig_completion(th, summ)
+    fig_replanning(th, raw, summ)
+    if (RES / "supplementary_executed_metrics.csv").exists():
+        fig_path_definitions(th)
+    print("figures written:", th["out"])
     make_gif(ex, 10, gif_seed, THEMES["dark"], fname="dynamic_simulation_improved_wins.gif")
-    make_gif(ex, 10, gif_seed_b, THEMES["dark"], fname="dynamic_simulation_plain_wins.gif")
-    make_gif(ex, 10, snap_seed, THEMES["dark"], fname="dynamic_simulation_both_succeed.gif")
-    print("GIFs written")
+    print("animation written")
 
 
 if __name__ == "__main__":

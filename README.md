@@ -5,10 +5,11 @@
 Reproduction of the multi-target warehouse experiment of Xiang et al. (2022), *improved A\* + greedy ordering*,
 and an extension to warehouses with **3, 6 and 10 randomly moving obstacles**.
 
-**Run the whole project in Google Colab:** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/marzia-shah/Dynamic-Obstacle-Multi-Target-Path-Planning-for-Autonomous-Mobile-Robots-Simulation/blob/main/notebooks/full_project_colab.ipynb)
-(then *Runtime → Run all*, about 2–3 minutes). Notebook: [`notebooks/full_project_colab.ipynb`](notebooks/full_project_colab.ipynb)
+**Run the whole project in Google Colab:** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/marzia-shah/Dynamic-Obstacle-Multi-Target-Path-Planning-for-Autonomous-Mobile-Robots-Simulation/blob/main/notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb)
+(then *Runtime → Run all*, about 2–3 minutes). Notebook: [`notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb`](notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb)
 
-<p align="center"><img src="figures/slides/dynamic_simulation_improved_wins.gif" width="760" alt="Both robots replay the same moving obstacles"></p>
+<p align="center"><img src="figures/dynamic_simulation_improved_wins.gif" width="760" alt="Both robots replay the same moving obstacles"></p>
+<p align="center"><em>One example run with 10 obstacles. Over all 30 runs at this level, the improved method finished 16 and plain A* finished 21.</em></p>
 
 ## Research problem
 Warehouse robots must visit several targets and then a final destination. The benchmark method plans smooth, short
@@ -59,15 +60,15 @@ Start (1,1) → T1 (13,13) → T2 (21,24) → T3 (30,27) → T4 (37,40) → goal
 | Planning time (s)³ | 1.686 | **0.260** ± 0.017 (30 repeats) | 1.470 | **0.0015** |
 
 ¹ `final_route_planning_nodes_expanded`: the final route's searches only (5 segments). This is the number compared with
-Table 6 and the one reported since v1. ² `total_nodes_expanded_including_greedy_evaluation`: plus the 38 segment searches
+Table 6. ² `total_nodes_expanded_including_greedy_evaluation`: plus the 38 segment searches
 the greedy step makes while it evaluates candidate orders (they vary with the random first target subset). Nearest-first
 makes no search. ³ Planning time includes the ordering step for both methods, so it matches definition ², not ¹.
 Path length and turning angle here are of the waypoint polyline.
 
 * Path length reproduces closely; the length reduction vs. the baseline is **4.96 %** (published 4.931 %).
 * Turning angle is about half the published value, but the relative reduction agrees (**60.7 %** vs 62.6 %). The paper
-  never defines the metric, and its Table 3 cannot be explained by any single definition (analysis in the static notebook §4).
-* Times are from my machine (Intel Xeon 2.30 GHz, Python 3.13; `experiments/results_v2/environment.json`), not the paper's i7-7700.
+  never defines the metric, and its Table 3 cannot be explained by any single definition (analysis in the notebook, Part 3).
+* Times are from my machine (Intel Xeon 2.30 GHz, Python 3.13; `experiments/results/environment.json`), not the paper's i7-7700.
 
 <p align="center"><img src="figures/02_static_paths.png" width="820"></p>
 
@@ -92,7 +93,7 @@ Path length and turning angle here are of the waypoint polyline.
 * **Task-completion rate:** successes / **all** 30 runs (failures included), 95 % Wilson interval.
 * **Replanning time:** wall-clock time per replanning call. Also recorded: collisions, replans, waits, steps, execution time.
 
-### Results (v2, from `experiments/results_v2/dynamic_summary.csv`)
+### Results (from `experiments/results/dynamic_summary.csv`)
 | Obstacles | Method | Completed | Collisions | 500-step fails | Length, waypoint polyline | Length, executed cells | Turning (°), polyline | Turning (°), executed cells | Replans/run | ms/replan |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 3 | Improved | 25/30 (83.3 %) | 5 | 0 | 79.11 ± 0.34 | 86.35 ± 1.24 | 673 ± 46 | 2704 ± 196 | 0.17 | 1.29 |
@@ -101,9 +102,6 @@ Path length and turning angle here are of the waypoint polyline.
 | 6 | Plain | 24/30 (80.0 %) | 6 | 0 | 83.24 ± 0.38 | 83.24 ± 0.38 | 1669 ± 44 | 1669 ± 44 | 0.17 | 0.17 |
 | 10 | Improved | 16/30 (53.3 %) | 14 | 0 | 79.32 ± 0.61 | 86.20 ± 1.00 | 699 ± 94 | 2661 ± 236 | 0.73 | 1.33 |
 | 10 | Plain | 21/30 (70.0 %) | 9 | 0 | 83.51 ± 0.73 | 83.51 ± 0.73 | 1695 ± 111 | 1695 ± 111 | 0.63 | 0.18 |
-
-Every outcome and metric value is identical to the frozen v1 baseline; only the wall-clock columns (ms/replan,
-planning time) differ between runs (see *Result versions and verification*).
 
 **Answer to the research question** (a comparison of the two combined approaches, under the tested conditions)
 * **Path length and turning angle depend on which representation is measured** (both reported, clearly labelled):
@@ -120,7 +118,7 @@ planning time) differ between runs (see *Result versions and verification*).
 * **Why the smoother route is not safer:** in a one-cell-per-step world travel time depends on Chebyshev, not Euclidean,
   distance; the smoothed route needs ≈ 5 more steps, so it is exposed to moving obstacles for longer (a plausible,
   untested explanation). Both robots are purely reactive, so an obstacle stepping into the next cell cannot be avoided.
-* **Replanning cost:** ≈ 1.2–1.3 ms per event (improved) vs ≈ 0.1–0.2 ms (plain) in v2 (v1: 1.3–1.5 ms vs 0.1–0.2 ms):
+* **Replanning cost:** ≈ 1.2–1.3 ms per event (improved) vs ≈ 0.1–0.2 ms (plain):
   about 10× more, but negligible. Timings vary between runs and machines.
 * **No causal attribution:** because planner and ordering differ together, none of these differences can be attributed
   to the improved A\* alone (or to greedy ordering alone).
@@ -135,77 +133,44 @@ From `experiments/run_sensitivity.py`, results in `experiments/sensitivity/` (pa
   as plain A\*), and completes 25, 23 and 22 of 30 runs at 3, 6 and 10 obstacles (plain: 24, 24, 21). No difference
   between methods is statistically significant under either rule.
 
-## Result versions and verification
-| Folder | What it is | Written by |
-|---|---|---|
-| `experiments/results/` | **v1**, the original run of 2026-12-19, kept unchanged | nothing any more |
-| `experiments/baselines/v1/` | **frozen v1 baseline**: copies of the v1 CSVs + `MANIFEST.json` with SHA-256 per file | nothing (read-only) |
-| `experiments/results_v2/` | **v2**, fresh run with the corrected code; `run_metadata.json` and a `results_version` column label it | `run_experiments.py` |
-
-Three separate checks, never mixed:
-1. **Fresh experiment execution** – `run_experiments.py` (refuses to write into the v1 folders).
-2. **Saved-result consistency** – `verify_saved_results.py --all`: run-table integrity, pairing digests, traces vs CSV
-   metrics, and re-simulation of all 180 runs with the current code (0 differing values).
-3. **Historical baseline regression** – `compare_with_baseline.py`: checks the baseline's SHA-256 manifest, then
-   compares v2 with v1 run by run (`results_v2/baseline_comparison_v1.csv`): 0 differences in every deterministic
-   column; only wall-clock timings differ.
+## Verification
+All results are in `experiments/results/`. `python experiments/verify_saved_results.py --all` checks the run table, the
+pairing of the obstacle trajectories and the saved traces, then re-simulates all 180 runs with the current code
+(0 differing values). Only wall-clock timings change between runs.
 
 | | |
 |---|---|
 | <img src="figures/08_completion_rate.png"> | <img src="figures/06_path_length.png"> |
 | <img src="figures/07_turning_angle.png"> | <img src="figures/09_replanning.png"> |
-| <img src="figures/11_path_definitions.png"> | |
-
-More figures: `figures/` (light, for the paper) and `figures/slides/` (dark, for the presentation, plus 3 GIFs:
-improved wins, plain wins, both succeed).
+| <img src="figures/11_path_definitions.png"> | <img src="figures/12_execution_rule_completion.png"> |
 
 ## How to run
-**One notebook for everything:** [`notebooks/full_project_colab.ipynb`](notebooks/full_project_colab.ipynb) is fully self-contained (it writes every source file itself, so it needs no clone). Upload it to Colab and choose *Runtime → Run all* (≈ 2 minutes): tests, static reproduction, all 180 dynamic runs, tables, figures and GIFs.
-
-**Notebook behind the paper's timings:** [`notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb`](notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb)
-is the executed Colab run whose timings and test count (50) the final paper reports. It uses the code of 2026-12-19. Paths and outcomes are identical to v2; the current code adds instrumentation and more tests (62).
-
-**Older split notebooks (historical):** `notebooks/static_simulation.ipynb` and
-`notebooks/dynamic_obstacle_experiments.ipynb` are the first (v1) versions. They are kept for the record; use the single
-notebook above for the current code.
-
-**Code version vs result versions.** There is one current code version. *Result* folders carry version labels:
-**v1** is the first experiment run (2026-12-19), kept unchanged as a frozen baseline, and **v2** is the fresh run with
-the current code. Scripts that mention v1 (for example `compute_executed_metrics.py` and `compare_with_baseline.py`)
-refer to these historical result files on purpose; the labels are not outdated.
+**One notebook for everything:** [`notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb`](notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb) is self-contained (it writes every source file itself, so it needs no clone). Open it in Colab and choose *Runtime → Run all* (about 2–3 minutes): tests, static reproduction, all 180 dynamic runs, tables, figures and GIFs.
+It is the executed Colab run whose timings and test count (50) the final paper reports, and it uses the code of 2026-12-19. Paths and outcomes are identical to `experiments/results/`; the current code in `src/`, `tests/` and `experiments/` adds instrumentation and more tests (59).
 
 **Locally**
 ```bash
 git clone https://github.com/marzia-shah/Dynamic-Obstacle-Multi-Target-Path-Planning-for-Autonomous-Mobile-Robots-Simulation.git
 cd Dynamic-Obstacle-Multi-Target-Path-Planning-for-Autonomous-Mobile-Robots-Simulation
-pip install -r requirements.txt                 # pinned, tested versions (full lock: requirements-lock.txt)
-python -m pytest -q                             # 62 tests
-python experiments/run_experiments.py           # static benchmark + 180 dynamic runs -> experiments/results_v2/
+pip install -r requirements.txt                 # pinned, tested versions
+python -m pytest -q                             # 59 tests
+python experiments/run_experiments.py           # static benchmark + 180 dynamic runs -> experiments/results/
 python experiments/verify_saved_results.py --all    # saved-result consistency + full re-simulation
-python experiments/compare_with_baseline.py         # regression against the frozen v1 baseline
 python experiments/compute_executed_metrics.py      # executed-cell metrics from the saved trajectories
 python experiments/check_improved_astar_properties.py  # admissibility / consistency of the modified heuristic
 python experiments/run_sensitivity.py           # static ablation + execution-rule sensitivity
-python experiments/make_figures.py              # figures/ and figures/slides/ from the saved CSVs
-python experiments/export_paper_numbers.py      # paper/generated/*.tex from the saved CSVs
+python experiments/make_figures.py              # figures/ from the saved results
 ```
-`python experiments/run_experiments.py --quick` runs 3 seeds per condition into `results_v2/quick_test/` (smoke test only,
-labelled `v2-quick-test`). Outcomes are fully determined by the seeds; only wall-clock timings change between runs.
+`python experiments/run_experiments.py --quick` runs 3 seeds per condition into `experiments/results/quick_test/` (smoke test only). Outcomes are fully determined by the seeds; only wall-clock timings change between runs.
 
 **Tested environment:** Python 3.13.18, Linux x86_64, numpy 2.5.3, pandas 3.0.5, scipy 1.18.1, matplotlib 3.11.2,
-pillow 13.0.0, pytest 9.1.1 (`requirements.txt`; every transitive package in `requirements-lock.txt`). The 62 tests and
-the full pipeline were run in a fresh virtual environment built only from these pins.
+pillow 13.0.0, pytest 9.1.1 (`requirements.txt`).
 
 ## Repository structure
 ```
-├── README.md · PROPOSAL.md · requirements.txt · requirements-lock.txt · requirements-dev.txt
+├── README.md · PROPOSAL.md · requirements.txt
 ├── notebooks/
-│   ├── original/                         # my original notebook, unchanged + an executed copy
-│   ├── full_project_colab.ipynb          # CURRENT: one self-contained notebook, whole project
-│   ├── Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb  # executed run reported in the paper
-│   ├── static_simulation.ipynb           # v1 split notebook: reproduction + Table 6 (historical)
-│   ├── dynamic_obstacle_experiments.ipynb# v1 split notebook: extension (historical)
-│   └── build_full_notebook.py · build_notebooks.py
+│   └── Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb  # the whole project in one executed notebook
 ├── src/
 │   ├── environment.py      # map, coordinates, line-of-sight
 │   ├── astar.py            # A* search core + plain A*
@@ -215,18 +180,15 @@ the full pipeline were run in a fresh virtual environment built only from these 
 │   ├── dynamic_obstacles.py# seeded obstacle trajectories
 │   ├── robot_simulation.py # robot loop, replanning, collisions, step limit
 │   ├── analysis.py         # summaries, Wilson CI, McNemar, Wilcoxon
-│   └── results_io.py       # result folders, version labels, baseline manifest check
+│   └── results_io.py       # results folder and its metadata
 ├── experiments/
-│   ├── run_experiments.py · verify_saved_results.py · compare_with_baseline.py
+│   ├── run_experiments.py · verify_saved_results.py
 │   ├── compute_executed_metrics.py · check_improved_astar_properties.py
-│   ├── make_figures.py · export_paper_numbers.py · run_sensitivity.py
+│   ├── make_figures.py · run_sensitivity.py
 │   ├── sensitivity/        # static ablation + execution-rule results
-│   ├── results/            # v1 results (original, unchanged)
-│   ├── baselines/v1/       # frozen v1 baseline + SHA-256 manifest
-│   └── results_v2/         # v2 results (current): raw CSV, summaries, paired tests, checks, metadata
-├── figures/                # paper figures; figures/slides/ = dark versions + GIFs
-├── paper/                  # references.bib and generated tables (the paper itself is not in this repository)
-├── docs/                   # ASSUMPTIONS.md, EXPLAINED.md, AUDIT.md, REVIEW_FIXES_1.md, FINAL_CORRECTIONS.md
+│   └── results/            # raw CSV, summaries, paired tests, saved runs, metadata
+├── figures/                # figures shown in this README
+├── docs/                   # ASSUMPTIONS.md
 └── tests/                  # pytest suite
 ```
 

@@ -1,41 +1,40 @@
-# Assumptions and interpretations
+# Assumptions
 
-The benchmark paper (Xiang et al., 2022) leaves several details open. These are the choices made in this
-project, why, and how each could affect the reproduction. Items 1–12 come from the original notebook
-(`notebooks/original/`) and are unchanged; items 13–24 belong to the dynamic extension.
+The benchmark paper (Xiang et al., 2022) leaves some details open. This file lists what I chose and why.
+Items 1–12 cover the static reproduction and items 13–26 the dynamic extension.
 
 ## Static reproduction
 
-| # | Missing or unclear in the paper | Choice | Possible effect |
+| # | Unclear in the paper | My choice | Effect |
 |---|---|---|---|
-| 1 | Obstacle coordinates only shown as a figure | Digitised from the vector graphics of Fig. 3c (identical to Fig. 5). Cell centres are integers 1…50 | A wrong cell would change lengths; the 83.113 baseline length matching the published comparison value suggests the map is right |
-| 2 | (x_s, y_s) in I(n) and how the M obstacles are found | Distance from the scored node to each obstacle cell on the straight line node → target | Changes F slightly, so tie-breaking and node counts may differ |
-| 3 | When β is computed | Once per segment: share of cells on the start→target line that are obstacles; α = 1 − β | Different α/β would change the search, not usually the final smoothed route |
-| 4 | Text says "k1 = k2 ⇒ inflection point" | Typo: a node is an inflection point when k1 ≠ k2 | None if the typo reading is right |
-| 5 | Eq. 12/13 condition d ≤ D always holds (triangle inequality) | The middle key point is removed whenever the direct line is collision-free | — |
-| 6 | Diagonal moves past obstacle corners | Not allowed (no corner cutting) | Slightly longer paths near shelf corners |
-| 7 | Greedy objective: "shortest planning time" (text) vs shortest length (Eq. 15) | Shortest path length | The order is T1→T4 either way on this map |
-| 8 | Ref. 38 not described | **Not re-implemented.** Published values cited only. My own baseline is plain A* + nearest-first | Baseline time/turns are not comparable with Ref. 38 |
-| 9 | Definition of "Number of nodes" | Nodes expanded (closed set), summed over segments | Explains 257/264 vs 207/250 |
-| 10 | Turning-angle definition | Heading change 180° − angle(Eq. 14), summed. Alternatives analysed in `notebooks/static_simulation.ipynb` §4 | Absolute values are about half the paper's |
-| 11 | Units of planning/running time | Planning time = wall-clock seconds on my machine. The paper's running time is always 2 × length (e.g. 158.030 = 2 × 79.015); inferred, not stated | Times are hardware dependent |
-| 12 | Behaviour if pruned directions block the search | Fall back to 8 directions (counter in `src/improved_astar.py`) | Never triggered on the static map |
+| 1 | Obstacle coordinates (figure only) | Read from the vector graphics of Fig. 3c; integer cells 1…50 | Baseline length 83.113 matches the published value, so the map is probably right |
+| 2 | (x_s, y_s) and the M obstacles in I(n) | Distance from the node to each obstacle on the straight line to the target | Tie-breaking and node counts may differ |
+| 3 | When β is computed | Once per segment: obstacle share of the start→target line; α = 1 − β | Changes the search, usually not the smoothed route |
+| 4 | "k1 = k2 ⇒ inflection point" | Treated as a typo for k1 ≠ k2 | None if the reading is right |
+| 5 | Eq. 12/13 condition d ≤ D is always true | Remove the middle key point whenever the direct line is collision-free | — |
+| 6 | Diagonal moves past obstacle corners | Not allowed | Slightly longer paths near corners |
+| 7 | Greedy objective: time (text) or length (Eq. 15) | Shortest length | Order is T1→T4 either way |
+| 8 | Ref. 38 is not described | **Not re-implemented**; published values only. My baseline is plain A* + nearest-first | Baseline time and turns are not comparable with Ref. 38 |
+| 9 | "Number of nodes" | Expanded nodes, summed over segments | Explains 257/264 vs 207/250 |
+| 10 | Turning-angle definition | Sum of heading changes, 180° − angle (Eq. 14); alternatives in notebook Part 3 | About half the paper's values |
+| 11 | Units of planning and running time | Planning time is wall-clock seconds. The paper's running time appears to be 2 × length (inferred) | Times depend on hardware |
+| 12 | Pruned directions block the search | Fall back to all 8 directions | Never triggered on the static map |
 
 ## Dynamic extension
 
-| # | Decision | Reason |
+| # | Choice | Reason |
 |---|---|---|
-| 13 | Obstacle trajectories are pre-generated from `default_rng([n_obstacles, seed])` and ignore the robot | Guarantees identical obstacle motion for both algorithms (fair pairing) |
-| 14 | "Occupied cells" for obstacles = static obstacles and other dynamic obstacles (current or already claimed this step); no swaps between obstacles | Follows the proposal; the robot is excluded so the pairing stays exact |
-| 15 | Obstacles move in the 8-neighbourhood, uniformly among free cells, no corner cutting; update order is random each step | Same motion model as the robot |
-| 16 | Spawn: random free cells, not on start/targets/goal, Chebyshev distance > 2 from the start | Avoids an unavoidable collision at t = 0 |
-| 17 | Obstacles may later walk onto a target or the goal | Realistic; the robot then waits |
-| 18 | Simultaneous update: robot decides on O_t, then robot and obstacles move to t+1 | One consistent convention for both methods |
-| 19 | Replanning trigger: next planned cell ∈ O_t, or no route (waiting). Planning uses the static map with O_t blocked | Proposal rule; never plans through an occupied cell |
-| 20 | Target order computed once on the static map; only the current segment is replanned | Re-ordering is future work. Planner and ordering still differ between the two methods, so the study compares two combined approaches (no ablation) |
-| 21 | Smoothed segments are executed along a Bresenham line (checked free, no corner cutting; fallbacks: dense rasterisation, then A*) | The robot occupies one cell per step |
-| 22 | Path length / turning angle measured on the executed waypoint polyline (start, waypoints reached, replanning cells); the executed cell trajectory (actual movement) is recorded separately | Polyline = the paper's geometric definition and equals the static route with 0 obstacles (tested); the cell trajectory is what the grid robot actually moves |
-| 23 | Collision ends the run; 500 time steps is the limit | Proposal: success requires no collision |
-| 24 | Length/turning averaged over successful runs (n reported); completion over all runs | Failed runs have incomplete paths |
-| 25 | Static "nodes expanded" = final-route searches only (as in v1); expansions of the greedy step's evaluation searches are reported separately and in a total | Keeps the v1/Table 6 comparison while making the cost of greedy ordering visible |
-| 26 | Improved A* (o(n) term, adaptive directions, no reopening) is used as published, without an optimality claim | Its heuristic is not admissible/consistent; see `experiments/check_improved_astar_properties.py` |
+| 13 | Obstacle paths are pre-generated from `default_rng([n_obstacles, seed])` and ignore the robot | Both algorithms face identical motion |
+| 14 | Obstacles avoid static obstacles and each other, and cannot swap cells; the robot does not block them | Follows the proposal and keeps the pairing exact |
+| 15 | Obstacles move to a random free neighbour (8 directions, no corner cutting), in random update order | Same motion model as the robot |
+| 16 | Obstacles spawn on random free cells, not on the start, targets or goal, and more than 2 cells (Chebyshev) from the start | No unavoidable collision at t = 0 |
+| 17 | Obstacles may later move onto a target or the goal | Realistic; the robot waits |
+| 18 | The robot decides using the obstacle positions at time t (O_t), then everything moves to t+1 together | Same convention for both methods |
+| 19 | Replan when the next cell is in O_t or there is no route (wait); planning treats O_t as blocked | Never plans through an occupied cell |
+| 20 | Target order is fixed on the static map; only the current segment is replanned | Re-ordering is future work. Planner and ordering are compared together (no dynamic ablation) |
+| 21 | Smoothed segments follow a collision-checked Bresenham line; fallbacks are dense rasterisation, then A* | The robot occupies one cell per step |
+| 22 | Length and turning use the executed waypoint line; the cells actually visited are recorded separately | Matches the paper's geometry, and the static route with 0 obstacles |
+| 23 | A run ends on collision or after 500 steps | Success requires no collision |
+| 24 | Length and turning are averaged over successful runs; completion over all runs | Failed runs have incomplete paths |
+| 25 | Static node counts cover the final-route searches; greedy evaluation searches are reported separately and in a total | Comparable with Table 6, with the ordering cost visible |
+| 26 | Improved A* is used as published, with no optimality claim | Its heuristic is not admissible or consistent (`experiments/check_improved_astar_properties.py`) |

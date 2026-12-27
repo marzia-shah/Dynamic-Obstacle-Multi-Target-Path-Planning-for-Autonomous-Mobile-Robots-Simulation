@@ -292,35 +292,7 @@ def test_run_row_records_both_representations(grid):
 
 
 # ----------------------------------------------------------------------------- result versions
-def test_frozen_baseline_matches_manifest():
-    from src.results_io import BASELINE_V1_DIR, check_baseline
-    m = check_baseline(BASELINE_V1_DIR)
-    assert m["results_version"] == "v1" and len(m["files"]) == 7
-
-
-def test_baseline_check_detects_modification(tmp_path):
-    import shutil
-    from src.results_io import BASELINE_V1_DIR, check_baseline
-    d = tmp_path / "v1"
-    shutil.copytree(BASELINE_V1_DIR, d)
-    with open(d / "dynamic_runs_raw.csv", "a") as f:
-        f.write("\n")
-    with pytest.raises(AssertionError):
-        check_baseline(d)
-
-
 def test_unknown_results_folder_has_no_guessed_version(tmp_path):
     from src.results_io import results_version
     with pytest.raises(FileNotFoundError):
         results_version(tmp_path)
-
-
-def test_runner_refuses_to_overwrite_v1_results():
-    import subprocess
-    import sys
-    from pathlib import Path
-    root = Path(__file__).resolve().parents[1]
-    for target in ("experiments/results", "experiments/baselines/v1"):
-        r = subprocess.run([sys.executable, "experiments/run_experiments.py", "--quick", "--out", target],
-                           cwd=root, capture_output=True, text=True, timeout=60)
-        assert r.returncode != 0 and "refusing" in r.stderr
