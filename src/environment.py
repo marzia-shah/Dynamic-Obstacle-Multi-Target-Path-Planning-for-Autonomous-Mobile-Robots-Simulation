@@ -5,7 +5,7 @@ Coordinates follow the paper: (x, y) with 1-indexed cell centres 1..50.
 paper coordinates index the array directly.
 
 The obstacle layout was digitised from the vector graphics of Fig. 3c in the
-original notebook (``notebooks/original``); this module copies it unchanged.
+original notebook (now only in the git history); this module copies it unchanged.
 """
 from __future__ import annotations
 

@@ -1,5 +1,9 @@
 # Project audit (19 December 2026)
 
+> **Note (27 December 2026):** this is a historical record. Every notebook it names except
+> `notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb`
+> was later removed from the repository and remains only in the git history.
+
 ## Stage 1–2: what existed and what it did
 **Original notebook** (`notebooks/original/python_researchpaper_simulation.ipynb`, preserved byte-for-byte; executed copy
 alongside). It ran top to bottom with no errors in 19 s and printed: improved route length 78.989, turning 654.653°,

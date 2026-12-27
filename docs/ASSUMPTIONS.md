@@ -2,7 +2,7 @@
 
 The benchmark paper (Xiang et al., 2022) leaves several details open. These are the choices made in this
 project, why, and how each could affect the reproduction. Items 1–12 come from the original notebook
-(`notebooks/original/`) and are unchanged; items 13–24 belong to the dynamic extension.
+(now only in the git history) and are unchanged; items 13–24 belong to the dynamic extension.
 
 ## Static reproduction
 
@@ -17,7 +17,7 @@ project, why, and how each could affect the reproduction. Items 1–12 come from
 | 7 | Greedy objective: "shortest planning time" (text) vs shortest length (Eq. 15) | Shortest path length | The order is T1→T4 either way on this map |
 | 8 | Ref. 38 not described | **Not re-implemented.** Published values cited only. My own baseline is plain A* + nearest-first | Baseline time/turns are not comparable with Ref. 38 |
 | 9 | Definition of "Number of nodes" | Nodes expanded (closed set), summed over segments | Explains 257/264 vs 207/250 |
-| 10 | Turning-angle definition | Heading change 180° − angle(Eq. 14), summed. Alternatives analysed in `notebooks/static_simulation.ipynb` §4 | Absolute values are about half the paper's |
+| 10 | Turning-angle definition | Heading change 180° − angle(Eq. 14), summed. Alternatives analysed in the notebook, Part 3 | Absolute values are about half the paper's |
 | 11 | Units of planning/running time | Planning time = wall-clock seconds on my machine. The paper's running time is always 2 × length (e.g. 158.030 = 2 × 79.015); inferred, not stated | Times are hardware dependent |
 | 12 | Behaviour if pruned directions block the search | Fall back to 8 directions (counter in `src/improved_astar.py`) | Never triggered on the static map |
 
