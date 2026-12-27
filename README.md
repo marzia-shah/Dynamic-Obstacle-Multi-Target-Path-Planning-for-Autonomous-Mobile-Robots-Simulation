@@ -9,6 +9,7 @@ and an extension to warehouses with **3, 6 and 10 randomly moving obstacles**.
 (then *Runtime → Run all*, about 2–3 minutes). Notebook: [`notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb`](notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb)
 
 <p align="center"><img src="figures/dynamic_simulation_improved_wins.gif" width="760" alt="Both robots replay the same moving obstacles"></p>
+<p align="center"><em>One example run with 10 obstacles. Over all 30 runs at this level, the improved method finished 16 and plain A* finished 21.</em></p>
 
 ## Research problem
 Warehouse robots must visit several targets and then a final destination. The benchmark method plans smooth, short
@@ -141,9 +142,7 @@ pairing of the obstacle trajectories and the saved traces, then re-simulates all
 |---|---|
 | <img src="figures/08_completion_rate.png"> | <img src="figures/06_path_length.png"> |
 | <img src="figures/07_turning_angle.png"> | <img src="figures/09_replanning.png"> |
-| <img src="figures/11_path_definitions.png"> | |
-
-More figures are in `figures/`, including 3 GIFs (improved wins, plain wins, both succeed).
+| <img src="figures/11_path_definitions.png"> | <img src="figures/12_execution_rule_completion.png"> |
 
 ## How to run
 **One notebook for everything:** [`notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb`](notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb) is self-contained (it writes every source file itself, so it needs no clone). Open it in Colab and choose *Runtime → Run all* (about 2–3 minutes): tests, static reproduction, all 180 dynamic runs, tables, figures and GIFs.
@@ -188,7 +187,7 @@ pillow 13.0.0, pytest 9.1.1 (`requirements.txt`).
 │   ├── make_figures.py · run_sensitivity.py
 │   ├── sensitivity/        # static ablation + execution-rule results
 │   └── results/            # raw CSV, summaries, paired tests, saved runs, metadata
-├── figures/                # figures + 3 GIFs
+├── figures/                # figures shown in this README
 ├── docs/                   # ASSUMPTIONS.md
 └── tests/                  # pytest suite
 ```
