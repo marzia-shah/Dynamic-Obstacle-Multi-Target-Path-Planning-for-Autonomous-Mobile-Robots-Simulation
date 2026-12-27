@@ -82,7 +82,7 @@ Wilcoxon signed-rank (paired length/turning).
 
 ## Likely questions
 * **Why is your turning angle half the paper's?** The paper never defines it, and its own Table 3 is inconsistent with
-  every single definition (see the static notebook §4). I keep the geometric one and compare relative reductions.
+  every single definition (see the notebook, Part 3). I keep the geometric one and compare relative reductions.
 * **Is your baseline Ref. 38?** No. I cite Ref. 38's numbers only; my baseline is plain A* + nearest-first.
 * **Why does the smoother method complete fewer runs at 10 obstacles?** Not significant (p = 0.125). A plausible reason:
   it takes ~5 more one-cell steps (time depends on Chebyshev, not Euclidean, distance), so it is exposed longer.

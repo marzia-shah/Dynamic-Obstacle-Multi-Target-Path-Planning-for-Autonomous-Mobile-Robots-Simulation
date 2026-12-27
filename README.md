@@ -5,8 +5,8 @@
 Reproduction of the multi-target warehouse experiment of Xiang et al. (2022), *improved A\* + greedy ordering*,
 and an extension to warehouses with **3, 6 and 10 randomly moving obstacles**.
 
-**Run the whole project in Google Colab:** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/marzia-shah/Dynamic-Obstacle-Multi-Target-Path-Planning-for-Autonomous-Mobile-Robots-Simulation/blob/main/notebooks/full_project_colab.ipynb)
-(then *Runtime → Run all*, about 2–3 minutes). Notebook: [`notebooks/full_project_colab.ipynb`](notebooks/full_project_colab.ipynb)
+**Run the whole project in Google Colab:** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/marzia-shah/Dynamic-Obstacle-Multi-Target-Path-Planning-for-Autonomous-Mobile-Robots-Simulation/blob/main/notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb)
+(then *Runtime → Run all*, about 2–3 minutes). Notebook: [`notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb`](notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb)
 
 <p align="center"><img src="figures/slides/dynamic_simulation_improved_wins.gif" width="760" alt="Both robots replay the same moving obstacles"></p>
 
@@ -160,14 +160,8 @@ More figures: `figures/` (light, for the paper) and `figures/slides/` (dark, for
 improved wins, plain wins, both succeed).
 
 ## How to run
-**One notebook for everything:** [`notebooks/full_project_colab.ipynb`](notebooks/full_project_colab.ipynb) is fully self-contained (it writes every source file itself, so it needs no clone). Upload it to Colab and choose *Runtime → Run all* (≈ 2 minutes): tests, static reproduction, all 180 dynamic runs, tables, figures and GIFs.
-
-**Notebook behind the paper's timings:** [`notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb`](notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb)
-is the executed Colab run whose timings and test count (50) the final paper reports. It uses the code of 2026-12-19. Paths and outcomes are identical to v2; the current code adds instrumentation and more tests (62).
-
-**Older split notebooks (historical):** `notebooks/static_simulation.ipynb` and
-`notebooks/dynamic_obstacle_experiments.ipynb` are the first (v1) versions. They are kept for the record; use the single
-notebook above for the current code.
+**One notebook for everything:** [`notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb`](notebooks/Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb) is self-contained (it writes every source file itself, so it needs no clone). Open it in Colab and choose *Runtime → Run all* (about 2–3 minutes): tests, static reproduction, all 180 dynamic runs, tables, figures and GIFs.
+It is the executed Colab run whose timings and test count (50) the final paper reports, and it uses the code of 2026-12-19. Paths and outcomes are identical to v2; the current code in `src/`, `tests/` and `experiments/` adds instrumentation and more tests (62).
 
 **Code version vs result versions.** There is one current code version. *Result* folders carry version labels:
 **v1** is the first experiment run (2026-12-19), kept unchanged as a frozen baseline, and **v2** is the fresh run with
@@ -200,12 +194,8 @@ the full pipeline were run in a fresh virtual environment built only from these 
 ```
 ├── README.md · PROPOSAL.md · requirements.txt · requirements-lock.txt · requirements-dev.txt
 ├── notebooks/
-│   ├── original/                         # my original notebook, unchanged + an executed copy
-│   ├── full_project_colab.ipynb          # CURRENT: one self-contained notebook, whole project
-│   ├── Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb  # executed run reported in the paper
-│   ├── static_simulation.ipynb           # v1 split notebook: reproduction + Table 6 (historical)
-│   ├── dynamic_obstacle_experiments.ipynb# v1 split notebook: extension (historical)
-│   └── build_full_notebook.py · build_notebooks.py
+│   ├── Dynamic_Obstacle_Multi_Target_Path_Planning_for_Autonomous_Mobile_Robots.ipynb  # the whole project in one executed notebook
+│   └── build_full_notebook.py · build_notebooks.py  # generators of earlier notebooks (not needed to run the project)
 ├── src/
 │   ├── environment.py      # map, coordinates, line-of-sight
 │   ├── astar.py            # A* search core + plain A*
