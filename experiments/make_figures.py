@@ -1,12 +1,8 @@
 """Generate every figure from the SAVED results of one results folder.
 
-    python experiments/make_figures.py [--results DIR]      (default experiments/results_v2)
+    python experiments/make_figures.py [--results DIR]      (default experiments/results)
 
-The results version (from run_metadata.json) is printed and recorded in figures/FIGURES_SOURCE.json,
-so the figures can always be traced to the run that produced them.
-
-Writes figures/*.png (light, for the paper/README) and figures/slides/*.png
-(dark, for the presentation), plus figures/dynamic_simulation.gif.
+Writes figures/*.png (light theme) and three animations, figures/dynamic_simulation_*.gif (dark theme).
 No number in any figure is typed in by hand except the published Table 6 values,
 which are labelled "published".
 """
@@ -50,7 +46,7 @@ THEMES = {
                  grid="#2a303a", shelf="#3a4250", shelf_edge="#4a5363", wall="#2c333e",
                  floor="#171c24", improved="#338ced", plain="#e76624",
                  obstacle="#9887ef", start="#0aac23", goal="#efefef", target="#d28e05",
-                 out=FIG / "slides"),
+                 out=FIG),
 }
 LABEL = {"improved": "Improved A* + Greedy", "plain": "Plain A* + Nearest-first"}
 SHELF_X = [(9, 16), (22, 29), (35, 42)]
@@ -501,9 +497,8 @@ def pick_examples(raw):
 
 def main():
     if "--only-path-definitions" in sys.argv:
-        for th in THEMES.values():
-            style(th)
-            fig_path_definitions(th)
+        style(THEMES["light"])
+        fig_path_definitions(THEMES["light"])
         print("figure 11 written")
         return
     print(f"figures from {RES} (results version {VERSION})")
@@ -514,30 +509,25 @@ def main():
     ex = load_examples()
     snap_seed, gif_seed, gif_seed_b = pick_examples(raw)
     print("snapshot seed (10 obstacles):", snap_seed, " paired/GIF seeds:", gif_seed, gif_seed_b)
-    for name, th in THEMES.items():
-        style(th)
-        fig_environment(th)
-        fig_static(th, st)
-        fig_table6(th, sts)
-        fig_dynamic_snapshots(th, ex, 10, snap_seed)
-        fig_dynamic_paired(th, ex, 10, gif_seed)
-        fig_metric(th, raw, sts, "path_length", "Path length, waypoint line (grid units)",
-                   "Waypoint-polyline path length vs. number of moving obstacles", "06_path_length.png",
-                   "path_length")
-        fig_metric(th, raw, sts, "turning_angle", "Total turning angle, waypoint line (deg)",
-                   "Waypoint-polyline turning angle vs. number of moving obstacles", "07_turning_angle.png",
-                   "turning_angle_deg")
-        fig_completion(th, summ)
-        fig_replanning(th, raw, summ)
-        fig_outcomes(th, summ)
-        if (RES / "supplementary_executed_metrics.csv").exists():
-            fig_path_definitions(th)
-        print("figures written:", th["out"])
-    (FIG / "FIGURES_SOURCE.json").write_text(json.dumps(
-        {"results_folder": str(RES.relative_to(ROOT)) if RES.is_relative_to(ROOT) else str(RES),
-         "results_version": VERSION, "snapshot_seed_10_obstacles": snap_seed,
-         "gif_seeds_10_obstacles": {"improved_wins": gif_seed, "plain_wins": gif_seed_b,
-                                    "both_succeed": snap_seed}}, indent=2))
+    th = THEMES["light"]
+    style(th)
+    fig_environment(th)
+    fig_static(th, st)
+    fig_table6(th, sts)
+    fig_dynamic_snapshots(th, ex, 10, snap_seed)
+    fig_dynamic_paired(th, ex, 10, gif_seed)
+    fig_metric(th, raw, sts, "path_length", "Path length, waypoint line (grid units)",
+               "Waypoint-polyline path length vs. number of moving obstacles", "06_path_length.png",
+               "path_length")
+    fig_metric(th, raw, sts, "turning_angle", "Total turning angle, waypoint line (deg)",
+               "Waypoint-polyline turning angle vs. number of moving obstacles", "07_turning_angle.png",
+               "turning_angle_deg")
+    fig_completion(th, summ)
+    fig_replanning(th, raw, summ)
+    fig_outcomes(th, summ)
+    if (RES / "supplementary_executed_metrics.csv").exists():
+        fig_path_definitions(th)
+    print("figures written:", th["out"])
     make_gif(ex, 10, gif_seed, THEMES["dark"], fname="dynamic_simulation_improved_wins.gif")
     make_gif(ex, 10, gif_seed_b, THEMES["dark"], fname="dynamic_simulation_plain_wins.gif")
     make_gif(ex, 10, snap_seed, THEMES["dark"], fname="dynamic_simulation_both_succeed.gif")

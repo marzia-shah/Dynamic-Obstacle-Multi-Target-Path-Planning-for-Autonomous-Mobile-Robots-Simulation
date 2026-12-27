@@ -4,11 +4,8 @@
     python experiments/run_experiments.py --quick    # 3 seeds per condition, smoke test only
     python experiments/run_experiments.py --out DIR  # write somewhere else
 
-This is FRESH EXPERIMENT EXECUTION. Results go to experiments/results_v2/ (results version "v2",
-recorded in run_metadata.json and in a results_version column). The original v1 results in
-experiments/results/ and the frozen baseline in experiments/baselines/v1/ are never written:
-the script refuses those folders. Use verify_saved_results.py for consistency checks and
-compare_with_baseline.py for the comparison with v1.
+Results go to experiments/results/ (the results version is recorded in run_metadata.json and in a
+results_version column). Use verify_saved_results.py to check them.
 
 Outputs (in the results folder):
     run_metadata.json             results version, time, code commit
@@ -39,8 +36,7 @@ sys.path.insert(0, str(ROOT))
 
 from src.analysis import paired_tests, summarise  # noqa: E402
 from src.astar import reset_search_stats, search_stats  # noqa: E402
-from src.results_io import (BASELINE_V1_DIR, DEFAULT_RESULTS_DIR, ORIGINAL_V1_DIR,  # noqa: E402
-                            RESULTS_VERSION, write_run_metadata)
+from src.results_io import DEFAULT_RESULTS_DIR, RESULTS_VERSION, write_run_metadata  # noqa: E402
 from src.dynamic_obstacles import generate_trajectory, trajectory_digest  # noqa: E402
 from src.environment import GOAL, START, TARGETS, build_map  # noqa: E402
 from src.greedy import IMPROVED, PLAIN, greedy_order, nearest_first_order, plan_route  # noqa: E402
@@ -86,8 +82,7 @@ def run_static(grid) -> pd.DataFrame:
     Metric definitions (identical for both methods):
       planning_time_s                       target ordering + final route planning (wall clock)
       final_route_planning_nodes_expanded   expansions of the final route only (one search per
-                                            segment); this is the number reported in v1 as
-                                            "nodes_expanded" and compared with Table 6
+                                            segment); compared with Table 6
       greedy_evaluation_nodes_expanded      expansions of every search made while greedy_order
                                             evaluated candidate orders (0 for nearest-first)
       total_nodes_expanded_including_greedy_evaluation   sum of the two
@@ -203,12 +198,9 @@ def verify_pairing(grid, raw: pd.DataFrame) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true", help="3 seeds only; results NOT final")
-    ap.add_argument("--out", type=Path, default=OUT, help="results folder (default experiments/results_v2)")
+    ap.add_argument("--out", type=Path, default=OUT, help="results folder (default experiments/results)")
     args = ap.parse_args()
     out = args.out / "quick_test" if args.quick else args.out
-    for protected in (ORIGINAL_V1_DIR, BASELINE_V1_DIR):
-        if out.resolve() == protected.resolve() or protected.resolve() in out.resolve().parents:
-            sys.exit(f"refusing to write into {protected}: it holds the v1 results")
     out.mkdir(parents=True, exist_ok=True)
     grid = build_map()
     seeds = list(range(3 if args.quick else N_SEEDS))
